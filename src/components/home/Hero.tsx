@@ -17,32 +17,36 @@ import {
   Flame,
   Award
 } from 'lucide-react';
-import { HERO_FLOATING_COMPARISON } from '@/data/homeData';
+import { NormalizedProduct } from '@/lib/api/ecommerce-client';
+
+interface HeroProps {
+  featuredProduct?: NormalizedProduct | null;
+}
 
 const TYPING_PHRASES = [
-  'iPhone 16 Pro 256GB',
+  'iPhone 15 128GB',
   'MacBook Air M3',
   'Sony WH-1000XM5',
   'Samsung S24 Ultra',
-  'Air Fryers & Kitchen',
-  'OnePlus 12 5G'
+  'boAt Airdopes',
+  'Noise Smartwatch'
 ];
 
 const TRUST_CLAIMS = [
   { text: 'Verified Shopping Assistant', bg: '#E8F8F0', color: '#008357', icon: 'shield' },
-  { text: 'Most Installed Price Tracker in India', bg: '#EFEFFF', color: '#312F80', icon: 'award' },
-  { text: 'Highest Rated Price Intelligence Engine', bg: '#FFF8E7', color: '#B45309', icon: 'star' }
+  { text: 'Live Indian E-Commerce Sync', bg: '#EFEFFF', color: '#312F80', icon: 'award' },
+  { text: 'Real-Time Price Comparison Engine', bg: '#FFF8E7', color: '#B45309', icon: 'star' }
 ];
 
 const RETAILER_TEST_LINKS = [
-  { name: 'Amazon', sample: 'https://www.amazon.in/iPhone-16-Pro-256-GB/dp/B0DGJC8DG8', color: '#FF9900' },
-  { name: 'Flipkart', sample: 'https://www.flipkart.com/apple-iphone-16-pro/p/itm86da1977', color: '#2874F0' },
-  { name: 'Croma', sample: 'https://www.croma.com/apple-iphone-16-pro/p/317415', color: '#00B5B8' },
-  { name: 'Vijay Sales', sample: 'https://www.vijaysales.com/p/apple-iphone-16-pro', color: '#E31E24' },
-  { name: 'JioMart', sample: 'https://www.jiomart.com/product/apple-iphone-16-pro', color: '#0078AD' },
+  { name: 'Croma', sample: 'https://www.croma.com/apple-iphone-17-pro-256gb-cosmic-orange-/p/317417', color: '#00B5B8' },
+  { name: 'Reliance Digital', sample: 'https://www.reliancedigital.in/product/apple-iphone-15-128gb-green-lmiqm7-7533788', color: '#0078AD' },
+  { name: 'Headphone Zone', sample: 'https://www.headphonezone.in/products/sony-ier-m500', color: '#5855E5' },
+  { name: 'boAt', sample: 'https://www.boat-lifestyle.com/search/suggest.json?q=airdopes', color: '#E31E24' },
+  { name: 'Amazon', sample: 'https://www.amazon.in/Apple-iPhone-15-128-GB/dp/B0CHX1W1XY', color: '#FF9900' },
 ];
 
-export function Hero() {
+export function Hero({ featuredProduct }: HeroProps) {
   const router = useRouter();
   const [query, setQuery] = useState('');
   const [phraseIndex, setPhraseIndex] = useState(0);
@@ -212,53 +216,79 @@ export function Hero() {
         </div>
 
         {/* 5. Floating Real-Time Price Comparison Preview Card */}
-        <div className="max-w-3xl mx-auto my-8">
-          <div className="bh-card-float bg-white border border-slate-200/80 rounded-2xl p-5 shadow-lg shadow-slate-900/4">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-100">
-              <div>
-                <span className="text-[10px] font-black uppercase tracking-wider text-[#5855E5] bg-[#EFEFFF] px-2 py-0.5 rounded-md">
-                  Live Price Radar
-                </span>
-                <h3 className="font-heading text-base font-bold text-slate-900 mt-1">
-                  {HERO_FLOATING_COMPARISON.productTitle}
-                </h3>
-              </div>
-              <div className="flex items-baseline gap-2">
-                <span className="text-xs text-slate-500">Best Price:</span>
-                <span className="text-xl font-black text-emerald-600">
-                  ₹{HERO_FLOATING_COMPARISON.bestPrice.toLocaleString('en-IN')}
-                </span>
-              </div>
-            </div>
-
-            {/* Retailer price rows */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-4">
-              {HERO_FLOATING_COMPARISON.retailers.map((ret) => (
-                <div
-                  key={ret.name}
-                  className={`p-3 rounded-xl border transition-all ${
-                    ret.isBest
-                      ? 'bg-emerald-50/70 border-emerald-300 ring-1 ring-emerald-400/30'
-                      : 'bg-slate-50/60 border-slate-200'
-                  }`}
-                >
-                  <div className="flex items-center justify-between mb-1">
-                    <span className="text-xs font-bold text-slate-800">{ret.name}</span>
-                    {ret.isBest && (
-                      <span className="text-[9px] font-bold text-white bg-emerald-600 px-1.5 py-0.2 rounded-full">
-                        Best Price
-                      </span>
-                    )}
-                  </div>
-                  <span className="text-base font-extrabold text-slate-900 block">
-                    ₹{ret.price.toLocaleString('en-IN')}
+        {featuredProduct && (
+          <div className="max-w-3xl mx-auto my-8">
+            <div className="bh-card-float bg-white border border-slate-200/80 rounded-2xl p-5 shadow-lg shadow-slate-900/4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-100">
+                <div>
+                  <span className="text-[10px] font-black uppercase tracking-wider text-[#5855E5] bg-[#EFEFFF] px-2 py-0.5 rounded-md">
+                    Live Price Radar
                   </span>
-                  <span className="text-[10px] text-slate-500">In Stock</span>
+                  <h3 className="font-heading text-base font-bold text-slate-900 mt-1">
+                    <a href={`/product/${encodeURIComponent(featuredProduct.id)}`} className="hover:text-[#5855E5] transition-colors">
+                      {featuredProduct.title}
+                    </a>
+                  </h3>
                 </div>
-              ))}
+                <div className="flex items-baseline gap-2 shrink-0">
+                  <span className="text-xs text-slate-500">Best Price:</span>
+                  <span className="text-xl font-black text-emerald-600">
+                    ₹{featuredProduct.price.toLocaleString('en-IN')}
+                  </span>
+                </div>
+              </div>
+
+              {/* Live Retailer price rows */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-4">
+                {(featuredProduct.offers && featuredProduct.offers.length > 0
+                  ? featuredProduct.offers
+                  : [
+                      {
+                        retailerId: featuredProduct.retailerId || 'croma',
+                        retailer: featuredProduct.retailer,
+                        retailerProductId: featuredProduct.retailerProductId,
+                        price: featuredProduct.price,
+                        originalPrice: featuredProduct.originalPrice,
+                        discount: featuredProduct.discount,
+                        productUrl: featuredProduct.productUrl,
+                        availability: featuredProduct.availability,
+                      },
+                    ]
+                )
+                  .slice(0, 3)
+                  .map((offer, idx) => (
+                    <a
+                      key={offer.retailerId + idx}
+                      href={offer.productUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className={`p-3 rounded-xl border transition-all block hover:border-[#5855E5] ${
+                        idx === 0
+                          ? 'bg-emerald-50/70 border-emerald-300 ring-1 ring-emerald-400/30'
+                          : 'bg-slate-50/60 border-slate-200'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between mb-1">
+                        <span className="text-xs font-bold text-slate-800">{offer.retailer}</span>
+                        {idx === 0 && (
+                          <span className="text-[9px] font-bold text-white bg-emerald-600 px-1.5 py-0.2 rounded-full">
+                            Best Price
+                          </span>
+                        )}
+                      </div>
+                      <span className="text-base font-extrabold text-slate-900 block">
+                        ₹{offer.price.toLocaleString('en-IN')}
+                      </span>
+                      <span className="text-[10px] text-slate-500 flex items-center gap-1">
+                        {offer.availability === 'IN_STOCK' ? 'In Stock · View Store' : 'Check Store'}
+                        <ExternalLink className="w-2.5 h-2.5" />
+                      </span>
+                    </a>
+                  ))}
+              </div>
             </div>
           </div>
-        </div>
+        )}
 
         {/* 6. BuyHatke-Style Trust & Stats Divider Bar */}
         <div className="mt-12 pt-6">

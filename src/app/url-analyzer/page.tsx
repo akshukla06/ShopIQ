@@ -26,7 +26,9 @@ import {
 function URLAnalyzerContent() {
   const searchParams = useSearchParams();
   const router = useRouter();
-  const initialUrl = searchParams.get('url') || 'https://www.amazon.in/dp/samsung-galaxy-45w-adaptor';
+  const initialUrl =
+    searchParams.get('url') ||
+    'https://www.croma.com/apple-iphone-17-pro-256gb-cosmic-orange-/p/317417';
 
   const [url, setUrl] = useState(initialUrl);
   const [loading, setLoading] = useState(false);
@@ -89,9 +91,9 @@ function URLAnalyzerContent() {
   };
 
   const sampleLinks = [
-    { label: 'Samsung 45W Adaptor', url: 'https://www.amazon.in/dp/samsung-galaxy-45w-adaptor' },
-    { label: 'iPhone 15 128GB', url: 'https://www.flipkart.com/apple-iphone-15-128gb-black' },
-    { label: 'MacBook Air M3', url: 'https://www.amazon.in/dp/B0CX2MBA16512' },
+    { label: 'Croma iPhone 17 Pro', url: 'https://www.croma.com/apple-iphone-17-pro-256gb-cosmic-orange-/p/317417' },
+    { label: 'Reliance iPhone 15', url: 'https://www.reliancedigital.in/product/apple-iphone-15-128gb-green-lmiqm7-7533788' },
+    { label: 'Headphone Zone Sony', url: 'https://www.headphonezone.in/products/sony-ier-m500' },
   ];
 
   return (
@@ -190,9 +192,11 @@ function URLAnalyzerContent() {
                           ₹{result.product.highestPrice.toLocaleString('en-IN')}
                         </span>
                       )}
-                      <span className="px-2.5 py-0.5 rounded-full text-xs font-black uppercase bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
-                        76% OFF
-                      </span>
+                      {(result.product.offers[0]?.discountPercentage || 0) > 0 && (
+                        <span className="px-2.5 py-0.5 rounded-full text-xs font-black uppercase bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
+                          {result.product.offers[0].discountPercentage}% OFF
+                        </span>
+                      )}
                     </div>
                   </div>
 
@@ -321,28 +325,28 @@ function URLAnalyzerContent() {
                   <div className="p-3 bg-slate-950 rounded-2xl border border-slate-800 space-y-0.5">
                     <span className="block text-[10px] text-slate-400 uppercase font-bold">Highest Price ↑</span>
                     <span className="font-black text-sm text-white">
-                      ₹{result.priceStats.highestPrice.toLocaleString('en-IN')}
+                      ₹{(result.priceStats?.highestPrice || result.product.highestPrice).toLocaleString('en-IN')}
                     </span>
                   </div>
 
                   <div className="p-3 bg-slate-950 rounded-2xl border border-slate-800 space-y-0.5">
                     <span className="block text-[10px] text-slate-400 uppercase font-bold">Average Price ⇅</span>
                     <span className="font-black text-sm text-slate-200">
-                      ₹{result.priceStats.averagePrice.toLocaleString('en-IN')}
+                      ₹{(result.priceStats?.averagePrice || result.product.lowestPrice).toLocaleString('en-IN')}
                     </span>
                   </div>
 
                   <div className="p-3 bg-slate-950 rounded-2xl border border-slate-800 space-y-0.5">
                     <span className="block text-[10px] text-slate-400 uppercase font-bold">Lowest Price ↓</span>
                     <span className="font-black text-sm text-emerald-400">
-                      ₹{result.priceStats.lowestPrice.toLocaleString('en-IN')}
+                      ₹{(result.priceStats?.lowestPrice || result.product.lowestPrice).toLocaleString('en-IN')}
                     </span>
                   </div>
 
                   <div className="p-3 bg-amber-500/10 border border-amber-500/30 rounded-2xl space-y-0.5">
-                    <span className="block text-[10px] text-amber-300 uppercase font-bold">GIF 2025 Price</span>
+                    <span className="block text-[10px] text-amber-300 uppercase font-bold">Store MRP</span>
                     <span className="font-black text-sm text-amber-400">
-                      ₹{(result.priceStats.gifSalePrice || 1423).toLocaleString('en-IN')}
+                      ₹{result.product.highestPrice.toLocaleString('en-IN')}
                     </span>
                   </div>
                 </div>

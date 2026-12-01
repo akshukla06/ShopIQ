@@ -26,58 +26,83 @@ function ComparePageContent() {
         const data = await res.json();
         const normalized = data.products || [];
 
-        const domainProducts: Product[] = normalized.map((np: any) => ({
-          id: np.id,
-          title: np.title,
-          normalizedTitle: np.title.toLowerCase(),
-          brand: np.brand,
-          model: np.title.split(' ')[0] || 'Model',
-          category: 'Electronics',
-          subcategory: 'General',
-          primaryImage: np.image,
-          rating: np.rating,
-          reviewCount: np.reviewCount,
-          lowestPrice: np.price,
-          lowestPriceRetailer: (np.retailer.toLowerCase().includes('flipkart') ? 'flipkart' : 'amazon') as any,
-          highestPrice: np.originalPrice,
-          availableStoresCount: 1,
-          priceLastUpdated: np.lastUpdated,
-          overallFreshness: 'LIVE' as const,
-          offers: [
-            {
-              retailerId: (np.retailer.toLowerCase().includes('flipkart') ? 'flipkart' : 'amazon') as any,
-              retailerProductId: np.retailerProductId,
-              displayedPrice: np.price,
-              mrp: np.originalPrice,
-              discountPercentage: np.discount,
-              currency: np.currency,
-              availability: np.availability,
-              sellerName: `${np.retailer} Verified Seller`,
-              sellerRating: np.rating,
-              deliveryInfo: 'Free Express Delivery',
+        const domainProducts: Product[] = normalized.map((np: any) => {
+          const storeOffers =
+            np.offers && np.offers.length > 0
+              ? np.offers
+              : [
+                  {
+                    retailerId: np.retailerId || 'croma',
+                    retailer: np.retailer,
+                    retailerProductId: np.retailerProductId,
+                    price: np.price,
+                    originalPrice: np.originalPrice,
+                    discount: np.discount,
+                    productUrl: np.productUrl,
+                    availability: np.availability,
+                    rating: np.rating,
+                  },
+                ];
+
+          const bestOffer = storeOffers[0];
+          const rawAttrs: Record<string, string> = {};
+          (np.highlights || []).forEach((h: string, idx: number) => {
+            const c = h.indexOf(':');
+            if (c > 0 && c < 32) rawAttrs[h.slice(0, c).trim()] = h.slice(c + 1).trim();
+            else rawAttrs[`Spec ${idx + 1}`] = h;
+          });
+
+          return {
+            id: np.id,
+            title: np.title,
+            normalizedTitle: np.title.toLowerCase(),
+            brand: np.brand,
+            model: np.title.split(' ').slice(0, 3).join(' ') || 'Model',
+            category: np.category || 'Electronics',
+            subcategory: np.category || 'General',
+            primaryImage: np.image,
+            rating: np.rating,
+            reviewCount: np.reviewCount,
+            lowestPrice: bestOffer.price,
+            lowestPriceRetailer: bestOffer.retailerId,
+            highestPrice: np.originalPrice,
+            availableStoresCount: storeOffers.length,
+            priceLastUpdated: np.lastUpdated,
+            overallFreshness: 'LIVE' as const,
+            offers: storeOffers.map((o: any) => ({
+              retailerId: o.retailerId,
+              retailerProductId: o.retailerProductId,
+              displayedPrice: o.price,
+              mrp: o.originalPrice,
+              discountPercentage: o.discount,
+              currency: np.currency || 'INR',
+              availability: o.availability,
+              sellerName: `${o.retailer} Official Store`,
+              sellerRating: o.rating || np.rating,
+              deliveryInfo: 'Standard Store Delivery',
               freeDelivery: true,
-              productUrl: np.productUrl,
-              affiliateUrl: np.productUrl,
+              productUrl: o.productUrl,
+              affiliateUrl: o.productUrl,
               lastCheckedAt: np.lastUpdated,
               freshness: 'LIVE' as const,
               dataScore: 99,
               applicableOffers: [],
-              estimatedEffectivePrice: np.price,
+              estimatedEffectivePrice: o.price,
               effectivePriceBreakdown: {
-                basePrice: np.price,
+                basePrice: o.price,
                 appliedBankDiscount: 0,
                 couponDiscount: 0,
                 deliveryFee: 0,
-                finalEffectivePrice: np.price,
+                finalEffectivePrice: o.price,
                 notes: [],
               },
-            },
-          ],
-          specs: { category: 'Electronics', brand: np.brand, model: np.title, rawAttributes: {} },
-          priceStats: { currentLowest: np.price, average90Days: np.price, lowest90Days: np.price, highest90Days: np.originalPrice, allTimeLow: np.price, hasEnoughHistory: true },
-          dealQuality: np.discount > 20 ? 'EXCELLENT' : 'GOOD',
-          dealVerdictReason: `Verified live price of ₹${np.price.toLocaleString('en-IN')}`,
-        }));
+            })),
+            specs: { category: np.category || 'Electronics', brand: np.brand, model: np.title, rawAttributes: rawAttrs },
+            priceStats: { currentLowest: bestOffer.price, average90Days: np.originalPrice, lowest90Days: bestOffer.price, highest90Days: np.originalPrice, allTimeLow: bestOffer.price, hasEnoughHistory: false },
+            dealQuality: bestOffer.discount > 20 ? 'EXCELLENT' : 'GOOD',
+            dealVerdictReason: `Verified live price of ₹${bestOffer.price.toLocaleString('en-IN')} at ${bestOffer.retailer}`,
+          };
+        });
 
         setAvailableProducts(domainProducts);
 

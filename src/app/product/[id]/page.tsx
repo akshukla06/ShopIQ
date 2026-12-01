@@ -10,6 +10,7 @@ import { TrackPriceModal } from '@/components/track-price-modal';
 import { BuyVerdictWidget } from '@/components/buy-verdict-widget';
 import { DealScoreWidget } from '@/components/deal-score-widget';
 import { Product } from '@/lib/types';
+import { RETAILER_METADATA } from '@/lib/retailers/retailer-registry';
 import { useToast } from '@/context/toast-context';
 import {
   Bell,
@@ -46,7 +47,7 @@ export default function ProductDetailPage() {
     if (!id) return;
     const fetchProduct = async () => {
       try {
-        const res = await fetch(`/api/products/${id}`);
+        const res = await fetch(`/api/products/${encodeURIComponent(decodeURIComponent(id))}`);
         const data = await res.json();
         if (data.product) {
           setProduct(data.product);
@@ -102,14 +103,20 @@ export default function ProductDetailPage() {
     }
   };
 
-  const keyFeatures = [
-    { icon: Smartphone, label: '6.3-inch Super Retina XDR Display' },
-    { icon: Cpu, label: 'A19 Pro Chip' },
-    { icon: Camera, label: '48MP Triple Camera System' },
-    { icon: HardDrive, label: '256GB Storage' },
-    { icon: Zap, label: 'iOS 18' },
-    { icon: Award, label: '5G Connectivity' },
-  ];
+  const rawSpecs = Object.entries(product.specs?.rawAttributes || {});
+  const keyFeatures =
+    rawSpecs.length > 0
+      ? rawSpecs.slice(0, 6).map(([k, v], i) => ({
+          icon: [Smartphone, Cpu, Camera, HardDrive, Zap, Award][i % 6],
+          label: k.startsWith('Highlight ') ? v : `${k}: ${v}`,
+        }))
+      : [
+          { icon: Award, label: `Brand: ${product.brand}` },
+          { icon: Smartphone, label: `Category: ${product.category}` },
+          { icon: CheckCircle2, label: `Live Verified on ${product.availableStoresCount} Store${product.availableStoresCount > 1 ? 's' : ''}` },
+        ];
+
+  const savingsVsMrp = Math.max(0, product.highestPrice - product.lowestPrice);
 
   return (
     <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900 font-sans selection:bg-blue-600 selection:text-white">
@@ -211,7 +218,7 @@ export default function ProductDetailPage() {
               </div>
 
               <p className="text-xs text-slate-500 mt-1 font-medium">
-                6.3&quot; | A19 Pro Chip | 48MP Camera | iOS 18
+                {product.brand} · {product.category} · {product.availableStoresCount} Live Store{product.availableStoresCount > 1 ? 's' : ''}
               </p>
 
               {/* Rating */}
@@ -236,7 +243,11 @@ export default function ProductDetailPage() {
                 </div>
                 <div className="text-xs font-bold text-emerald-600 flex items-center gap-1 mt-0.5">
                   <TrendingDown className="w-3.5 h-3.5" />
-                  <span>₹3,401 cheaper than average</span>
+                  <span>
+                    {savingsVsMrp > 0
+                      ? `Save ₹${savingsVsMrp.toLocaleString('en-IN')} off MRP (₹${product.highestPrice.toLocaleString('en-IN')})`
+                      : 'Verified Live Store Price'}
+                  </span>
                 </div>
               </div>
               <button
@@ -256,19 +267,26 @@ export default function ProductDetailPage() {
                 {product.offers.map((offer, idx) => {
                   const isBest = idx === 0;
                   const diff = offer.displayedPrice - product.lowestPrice;
+                  const storeName = RETAILER_METADATA[offer.retailerId]?.name || offer.retailerId;
+                  const promoNote = offer.effectivePriceBreakdown?.notes?.[0];
                   return (
                     <div
-                      key={offer.retailerId}
+                      key={`${offer.retailerId}-${offer.retailerProductId}`}
                       className={`p-3.5 rounded-xl border flex items-center justify-between gap-4 transition-all ${
                         isBest ? 'bg-emerald-50/50 border-emerald-200' : 'bg-slate-50 border-slate-200'
                       }`}
                     >
-                      <div className="flex items-center gap-3">
-                        <span className="font-bold text-sm text-slate-900 uppercase">{offer.retailerId}</span>
-                        {isBest && (
-                          <span className="px-2 py-0.5 rounded bg-emerald-500 text-white font-extrabold text-[10px]">
-                            Best Price
-                          </span>
+                      <div className="space-y-0.5">
+                        <div className="flex items-center gap-2.5">
+                          <span className="font-bold text-sm text-slate-900">{storeName}</span>
+                          {isBest && (
+                            <span className="px-2 py-0.5 rounded bg-emerald-500 text-white font-extrabold text-[10px]">
+                              Best Price
+                            </span>
+                          )}
+                        </div>
+                        {promoNote && (
+                          <p className="text-[11px] text-slate-500 line-clamp-1">{promoNote}</p>
                         )}
                       </div>
 

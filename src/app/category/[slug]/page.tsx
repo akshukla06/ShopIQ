@@ -21,7 +21,19 @@ export default function CategoryPage() {
     const fetchCategoryProducts = async () => {
       setLoading(true);
       try {
-        const query = slug === 'mobiles' ? 'phone' : slug === 'laptops' ? 'laptop' : slug === 'headphones' ? 'headphone' : slug === 'tvs' ? 'tv' : slug;
+        const slugQueries: Record<string, string> = {
+          mobiles: 'smartphone',
+          laptops: 'laptop',
+          headphones: 'headphones',
+          audio: 'headphones',
+          tvs: 'smart tv',
+          gaming: 'playstation',
+          cameras: 'camera',
+          appliances: 'washing machine',
+          fashion: 'shirt',
+          wearables: 'smartwatch',
+        };
+        const query = slugQueries[slug.toLowerCase()] || slug;
         const res = await fetch(`/api/products/search?q=${encodeURIComponent(query)}`);
         const data = await res.json();
         setProducts(data.products || []);
@@ -115,9 +127,11 @@ export default function CategoryPage() {
                     </div>
 
                     <span className="text-[10px] font-bold text-indigo-400 uppercase tracking-wider">{product.brand}</span>
-                    <h3 className="font-bold text-sm text-white line-clamp-2 leading-snug group-hover:text-indigo-400 transition-colors">
-                      {product.title}
-                    </h3>
+                    <Link href={`/product/${encodeURIComponent(product.id)}`}>
+                      <h3 className="font-bold text-sm text-white line-clamp-2 leading-snug group-hover:text-indigo-400 transition-colors">
+                        {product.title}
+                      </h3>
+                    </Link>
                   </div>
 
                   <div className="mt-4 pt-3 border-t border-zinc-800">
@@ -136,15 +150,23 @@ export default function CategoryPage() {
                       At <span className="font-semibold text-white">{product.retailer}</span>
                     </div>
 
-                    <a
-                      href={product.productUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="mt-3 w-full py-2 bg-indigo-600 hover:bg-indigo-500 text-white font-bold rounded-xl text-xs flex items-center justify-center gap-1.5 transition-colors"
-                    >
-                      <span>View Deal</span>
-                      <ExternalLink className="w-3.5 h-3.5" />
-                    </a>
+                    <div className="mt-3 flex gap-2">
+                      <Link
+                        href={`/product/${encodeURIComponent(product.id)}`}
+                        className="flex-1 py-2 bg-zinc-800 hover:bg-zinc-700 text-white font-bold rounded-xl text-xs flex items-center justify-center transition-colors"
+                      >
+                        Compare
+                      </Link>
+                      <a
+                        href={product.productUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="flex-1 py-2 bg-indigo-600 hover:bg-indigo-500 text-white font-bold rounded-xl text-xs flex items-center justify-center gap-1.5 transition-colors"
+                      >
+                        <span>Store</span>
+                        <ExternalLink className="w-3.5 h-3.5" />
+                      </a>
+                    </div>
                   </div>
                 </div>
               ))}

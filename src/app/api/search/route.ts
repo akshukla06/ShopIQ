@@ -10,7 +10,7 @@ export async function GET(request: Request) {
   const maxPrice = parseFloat(searchParams.get('maxPrice') || '9999999');
   const sortBy = searchParams.get('sortBy') || 'recommended';
 
-  const allProducts = await getProducts();
+  const allProducts = await getProducts(q || 'iphone');
   const stores = await getStores();
 
   let results = allProducts.filter((prod) => {

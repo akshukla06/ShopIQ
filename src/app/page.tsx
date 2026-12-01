@@ -12,49 +12,31 @@ import { HowItWorks } from '@/components/home/HowItWorks';
 import { TrustSection } from '@/components/home/TrustSection';
 import { CTASection } from '@/components/home/CTASection';
 import { Footer } from '@/components/layout/Footer';
+import { fetchHomeHighlights } from '@/lib/api/ecommerce-client';
 
-export default function HomePage() {
+export const dynamic = 'force-dynamic';
+
+export default async function HomePage() {
+  const { trending, priceDrops, featuredComparison } = await fetchHomeHighlights();
+
   return (
     <div className="min-h-screen flex flex-col bg-[#F8F3EA] text-[#4B382D]">
-      {/* Intro Animation on Site Load */}
       <IntroAnimation />
-
-      {/* 1. BuyHatke-Style Header with Campaign Strip */}
       <Navbar />
 
       <main className="flex-grow">
-        {/* 2. Hero with Dynamic Typing, Link-Paste Bar & Retailer Chips */}
-        <Hero />
-
-        {/* 3. Multi-Vertical Comparison Grid ("Compare Everything") */}
+        <Hero featuredProduct={featuredComparison} />
         <CompareHub />
-
-        {/* 4. Smart Deal Scanner & Radial Steal Tiers */}
-        <SmartDealScanner />
-
-        {/* 5. Trending Searches Bar */}
+        <SmartDealScanner deals={priceDrops} />
         <PopularSearches />
-
-        {/* 6. Category Strip */}
         <CategoryStrip />
-
-        {/* 7. Trending Products with Price Comparison Matrix */}
-        <TrendingProducts />
-
-        {/* 8. Price Intelligence Engine & 90-Day Histograms */}
+        <TrendingProducts products={trending} />
         <PriceIntelligence />
-
-        {/* 9. How ShopIQ Works */}
         <HowItWorks />
-
-        {/* 10. Data Trust & Neutrality Section */}
         <TrustSection />
-
-        {/* 11. Extension & App CTA Section */}
         <CTASection />
       </main>
 
-      {/* 12. Footer */}
       <Footer />
     </div>
   );

@@ -12,7 +12,7 @@ export async function GET(
     return NextResponse.json({ error: 'Product not found' }, { status: 404 });
   }
 
-  const historyPoints = await getPriceHistory(id);
+  const historyPoints = await getPriceHistory(id, product);
 
   return NextResponse.json({
     product,

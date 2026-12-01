@@ -13,7 +13,11 @@ import {
   Sparkles,
   Zap
 } from 'lucide-react';
-import { PRICE_DROPS } from '@/data/homeData';
+import { NormalizedProduct } from '@/lib/api/ecommerce-client';
+
+interface SmartDealScannerProps {
+  deals?: NormalizedProduct[];
+}
 
 const DISCOUNT_STEAL_TIERS = [
   {
@@ -50,7 +54,7 @@ const DISCOUNT_STEAL_TIERS = [
   },
 ];
 
-export function SmartDealScanner() {
+export function SmartDealScanner({ deals = [] }: SmartDealScannerProps) {
   return (
     <section className="py-14 bg-gradient-to-b from-[#EFEFFF]/60 via-[#F8FAFC] to-[#FFFCF7]">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -164,66 +168,66 @@ export function SmartDealScanner() {
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-            {PRICE_DROPS.slice(0, 4).map((product) => (
-              <div
-                key={product.id}
-                className="bh-card-float group bg-white border border-slate-200/80 rounded-2xl p-4 flex flex-col justify-between shadow-xs hover:border-[#5855E5]/40 transition-all"
-              >
-                <div>
-                  {/* Image Container with Badges */}
-                  <div className="relative h-44 w-full bg-slate-50 rounded-xl p-3 flex items-center justify-center overflow-hidden mb-3">
-                    <img
-                      src={product.image}
-                      alt={product.name}
-                      className="h-full w-full object-contain group-hover:scale-105 transition-transform duration-300"
-                    />
-
-                    {/* Discount Pill */}
-                    <div className="absolute top-2.5 left-2.5 bg-[#DF7149] text-white text-[10px] font-black px-2 py-0.5 rounded-full shadow-2xs">
-                      ↓ ₹{product.savedAmount.toLocaleString('en-IN')} OFF
-                    </div>
-
-                    {/* Retailer Pill */}
-                    <div className="absolute top-2.5 right-2.5 bg-white/95 text-slate-800 text-[10px] font-bold px-2 py-0.5 rounded-md border border-slate-200 shadow-2xs">
-                      {product.retailer}
-                    </div>
-                  </div>
-
-                  {/* Category & Time */}
-                  <div className="flex items-center justify-between text-[11px] text-slate-500 font-medium mb-1">
-                    <span>{product.category}</span>
-                    <span className="flex items-center gap-1 text-emerald-700 font-semibold">
-                      <Clock className="w-3 h-3" />
-                      {product.updatedTime}
-                    </span>
-                  </div>
-
-                  {/* Product Title */}
-                  <h4 className="font-heading text-sm font-bold text-slate-900 group-hover:text-[#5855E5] transition-colors line-clamp-2 leading-snug mb-2.5">
-                    {product.name}
-                  </h4>
-
-                  {/* Prices */}
-                  <div className="flex items-baseline gap-2 mb-3">
-                    <span className="text-xl font-black text-slate-900 tabular-nums">
-                      ₹{product.currentPrice.toLocaleString('en-IN')}
-                    </span>
-                    <span className="text-xs text-slate-400 line-through tabular-nums">
-                      ₹{product.previousPrice.toLocaleString('en-IN')}
-                    </span>
-                  </div>
-                </div>
-
-                {/* Action Button */}
-                <Link
-                  href={`/product/${product.id}`}
-                  className="w-full h-9 rounded-xl bg-[#EFEFFF] hover:bg-[#5855E5] text-[#312F80] hover:text-white font-bold text-xs flex items-center justify-center gap-1.5 transition-colors"
+            {deals.slice(0, 4).map((product) => {
+              const savedAmount = Math.max(0, product.originalPrice - product.price);
+              return (
+                <div
+                  key={product.id}
+                  className="bh-card-float group bg-white border border-slate-200/80 rounded-2xl p-4 flex flex-col justify-between shadow-xs hover:border-[#5855E5]/40 transition-all"
                 >
-                  <Tag className="w-3.5 h-3.5" />
-                  <span>Inspect Price History</span>
-                </Link>
-              </div>
-            ))}
+                  <div>
+                    <div className="relative h-44 w-full bg-slate-50 rounded-xl p-3 flex items-center justify-center overflow-hidden mb-3">
+                      <img
+                        src={product.image}
+                        alt={product.title}
+                        className="h-full w-full object-contain group-hover:scale-105 transition-transform duration-300"
+                      />
+
+                      {savedAmount > 0 && (
+                        <div className="absolute top-2.5 left-2.5 bg-[#DF7149] text-white text-[10px] font-black px-2 py-0.5 rounded-full shadow-2xs">
+                          ↓ ₹{savedAmount.toLocaleString('en-IN')} OFF
+                        </div>
+                      )}
+
+                      <div className="absolute top-2.5 right-2.5 bg-white/95 text-slate-800 text-[10px] font-bold px-2 py-0.5 rounded-md border border-slate-200 shadow-2xs">
+                        {product.retailer}
+                      </div>
+                    </div>
+
+                    <div className="flex items-center justify-between text-[11px] text-slate-500 font-medium mb-1">
+                      <span>{product.category || 'Electronics'}</span>
+                      <span className="flex items-center gap-1 text-emerald-700 font-semibold">
+                        <Clock className="w-3 h-3" />
+                        Live Price
+                      </span>
+                    </div>
+
+                    <h4 className="font-heading text-sm font-bold text-slate-900 group-hover:text-[#5855E5] transition-colors line-clamp-2 leading-snug mb-2.5">
+                      {product.title}
+                    </h4>
+
+                    <div className="flex items-baseline gap-2 mb-3">
+                      <span className="text-xl font-black text-slate-900 tabular-nums">
+                        ₹{product.price.toLocaleString('en-IN')}
+                      </span>
+                      {product.originalPrice > product.price && (
+                        <span className="text-xs text-slate-400 line-through tabular-nums">
+                          ₹{product.originalPrice.toLocaleString('en-IN')}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+
+                  <Link
+                    href={`/product/${encodeURIComponent(product.id)}`}
+                    className="w-full h-9 rounded-xl bg-[#EFEFFF] hover:bg-[#5855E5] text-[#312F80] hover:text-white font-bold text-xs flex items-center justify-center gap-1.5 transition-colors"
+                  >
+                    <Tag className="w-3.5 h-3.5" />
+                    <span>Inspect Live Deal</span>
+                  </Link>
+                </div>
+              );
+            })}
           </div>
         </div>
 

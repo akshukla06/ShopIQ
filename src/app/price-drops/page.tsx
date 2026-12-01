@@ -19,11 +19,11 @@ export default function PriceDropsPage() {
     const fetchDeals = async () => {
       setLoading(true);
       try {
-        const query = activeTab === 'under50k' ? 'phone' : activeTab === 'drops' ? 'laptop' : 'phone';
+        const query = activeTab === 'under50k' ? 'headphones' : activeTab === 'drops' ? 'laptop' : 'iphone';
         const res = await fetch(`/api/products/search?q=${encodeURIComponent(query)}`);
         const data = await res.json();
         setProducts(data.products || []);
-      } catch (err) {
+      } catch {
         setProducts([]);
       } finally {
         setLoading(false);
@@ -149,14 +149,19 @@ export default function PriceDropsPage() {
                       alt={prod.title}
                       className="h-full w-full object-contain group-hover:scale-105 transition-transform duration-300"
                     />
-                    <div className="absolute top-2.5 left-2.5 bg-[#E9A27F] text-white text-[10px] font-bold px-2 py-0.5 rounded-full">
-                      -{prod.discount}% OFF
+                    {prod.discount > 0 && (
+                      <div className="absolute top-2.5 left-2.5 bg-[#E9A27F] text-white text-[10px] font-bold px-2 py-0.5 rounded-full">
+                        -{prod.discount}% OFF
+                      </div>
+                    )}
+                    <div className="absolute top-2.5 right-2.5 bg-white/90 text-[#4B382D] text-[10px] font-bold px-2 py-0.5 rounded-md border border-[#E5D9CC]">
+                      {prod.retailer}
                     </div>
                   </div>
 
                   <span className="text-[10px] font-bold text-[#A98467] uppercase tracking-wider">{prod.brand}</span>
                   <h3 className="font-heading text-sm font-bold text-[#4B382D] line-clamp-2 leading-snug group-hover:text-[#E9A27F] transition-colors mt-0.5 mb-2">
-                    <Link href={`/product/${prod.id}`}>{prod.title}</Link>
+                    <Link href={`/product/${encodeURIComponent(prod.id)}`}>{prod.title}</Link>
                   </h3>
                 </div>
 
@@ -165,14 +170,15 @@ export default function PriceDropsPage() {
                     <span className="text-lg font-extrabold text-[#4B382D] tabular-nums">
                       ₹{prod.price.toLocaleString('en-IN')}
                     </span>
-                    <span className="text-xs text-[#A98467] line-through tabular-nums">
-                      ₹{(prod.mrp || prod.originalPrice || Math.round(prod.price * 1.15)).toLocaleString('en-IN')}
-                    </span>
-
+                    {prod.originalPrice > prod.price && (
+                      <span className="text-xs text-[#A98467] line-through tabular-nums">
+                        ₹{prod.originalPrice.toLocaleString('en-IN')}
+                      </span>
+                    )}
                   </div>
 
                   <Link
-                    href={`/product/${prod.id}`}
+                    href={`/product/${encodeURIComponent(prod.id)}`}
                     className="w-full btn-secondary text-xs py-2 text-center flex items-center justify-center gap-1.5 group-hover:bg-[#E9A27F] group-hover:text-white group-hover:border-[#E9A27F] transition-all"
                   >
                     <Tag className="w-3.5 h-3.5" />

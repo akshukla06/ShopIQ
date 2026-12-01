@@ -9,160 +9,21 @@ import { NormalizedProduct } from '@/lib/api/ecommerce-client';
 import {
   Search,
   SlidersHorizontal,
-  ArrowUpDown,
   Filter,
   Grid,
   List,
   PackageX,
   X,
-  Check,
   ChevronDown,
-  Sparkles,
   RefreshCw
 } from 'lucide-react';
-
-// Fallback search mock data for high reliability during development
-const SEARCH_MOCK_DATA: NormalizedProduct[] = [
-  {
-    id: 'search-1',
-    title: 'Apple iPhone 15 (128GB) - Black',
-    brand: 'Apple',
-    category: 'Mobiles',
-    price: 68499,
-    originalPrice: 79900,
-    mrp: 79900,
-    discount: 14,
-    currency: 'INR',
-    retailer: 'Flipkart',
-    retailerProductId: 'fk-iphone-15',
-    productUrl: 'https://flipkart.com',
-    availability: 'IN_STOCK',
-    rating: 4.7,
-    reviewCount: 4210,
-    image: 'https://images.unsplash.com/photo-1695048133142-1a20484d2569?w=600&auto=format&fit=crop&q=80',
-    lastUpdated: new Date().toISOString(),
-    marketplace: 'Flipkart',
-    url: 'https://flipkart.com',
-    inStock: true
-  },
-  {
-    id: 'search-2',
-    title: 'Apple iPhone 15 Pro (256GB) - Natural Titanium',
-    brand: 'Apple',
-    category: 'Mobiles',
-    price: 124900,
-    originalPrice: 134900,
-    mrp: 134900,
-    discount: 7,
-    currency: 'INR',
-    retailer: 'Amazon',
-    retailerProductId: 'amz-iphone-15-pro',
-    productUrl: 'https://amazon.in',
-    availability: 'IN_STOCK',
-    rating: 4.8,
-    reviewCount: 3420,
-    image: 'https://images.unsplash.com/photo-1695048133142-1a20484d2569?w=600&auto=format&fit=crop&q=80',
-    lastUpdated: new Date().toISOString(),
-    marketplace: 'Amazon',
-    url: 'https://amazon.in',
-    inStock: true
-  },
-  {
-    id: 'search-3',
-    title: 'Samsung Galaxy S24 Ultra 5G (12GB RAM, 256GB)',
-    brand: 'Samsung',
-    category: 'Mobiles',
-    price: 119999,
-    originalPrice: 129999,
-    mrp: 129999,
-    discount: 8,
-    currency: 'INR',
-    retailer: 'Amazon',
-    retailerProductId: 'amz-s24-ultra',
-    productUrl: 'https://amazon.in',
-    availability: 'IN_STOCK',
-    rating: 4.7,
-    reviewCount: 1890,
-    image: 'https://images.unsplash.com/photo-1610945265064-0e34e5519bbf?w=600&auto=format&fit=crop&q=80',
-    lastUpdated: new Date().toISOString(),
-    marketplace: 'Amazon',
-    url: 'https://amazon.in',
-    inStock: true
-  },
-  {
-    id: 'search-4',
-    title: 'Apple MacBook Air M3 (13.6-inch, 8GB, 256GB SSD)',
-    brand: 'Apple',
-    category: 'Laptops',
-    price: 89990,
-    originalPrice: 104900,
-    mrp: 104900,
-    discount: 14,
-    currency: 'INR',
-    retailer: 'Flipkart',
-    retailerProductId: 'fk-macbook-m3',
-    productUrl: 'https://flipkart.com',
-    availability: 'IN_STOCK',
-    rating: 4.8,
-    reviewCount: 1240,
-    image: 'https://images.unsplash.com/photo-1517336714731-489689fd1ca8?w=600&auto=format&fit=crop&q=80',
-    lastUpdated: new Date().toISOString(),
-    marketplace: 'Flipkart',
-    url: 'https://flipkart.com',
-    inStock: true
-  },
-  {
-    id: 'search-5',
-    title: 'Sony WH-1000XM5 Wireless Noise Canceling Headphones',
-    brand: 'Sony',
-    category: 'Audio',
-    price: 24990,
-    originalPrice: 29990,
-    mrp: 29990,
-    discount: 17,
-    currency: 'INR',
-    retailer: 'Croma',
-    retailerProductId: 'crm-xm5',
-    productUrl: 'https://croma.com',
-    availability: 'IN_STOCK',
-    rating: 4.6,
-    reviewCount: 890,
-    image: 'https://images.unsplash.com/photo-1546435770-a3e426bf472b?w=600&auto=format&fit=crop&q=80',
-    lastUpdated: new Date().toISOString(),
-    marketplace: 'Croma',
-    url: 'https://croma.com',
-    inStock: true
-  },
-  {
-    id: 'search-6',
-    title: 'Sony PlayStation 5 Slim Digital Edition',
-    brand: 'Sony',
-    category: 'Gaming',
-    price: 44990,
-    originalPrice: 49990,
-    mrp: 49990,
-    discount: 10,
-    currency: 'INR',
-    retailer: 'Reliance Digital',
-    retailerProductId: 'rel-ps5-slim',
-    productUrl: 'https://reliancedigital.in',
-    availability: 'IN_STOCK',
-    rating: 4.9,
-    reviewCount: 5120,
-    image: 'https://images.unsplash.com/photo-1606813907291-d86efa9b94db?w=600&auto=format&fit=crop&q=80',
-    lastUpdated: new Date().toISOString(),
-    marketplace: 'Reliance Digital',
-    url: 'https://reliancedigital.in',
-    inStock: true
-  }
-];
 
 
 function SearchResultsContent() {
   const searchParams = useSearchParams();
   const router = useRouter();
 
-  const queryParam = searchParams.get('q') || 'iPhone';
+  const queryParam = searchParams.get('q') || 'iphone';
   const categoryParam = searchParams.get('category') || 'All';
 
   const [inputQuery, setInputQuery] = useState(queryParam);
@@ -177,10 +38,12 @@ function SearchResultsContent() {
   const [selectedBrand, setSelectedBrand] = useState('All');
   const [selectedRating, setSelectedRating] = useState<number>(0);
 
-  const categories = ['All', 'Mobiles', 'Laptops', 'Audio', 'Gaming', 'TVs', 'Cameras'];
-  const brands = ['All', 'Apple', 'Samsung', 'Sony', 'Dell'];
+  const categories = ['All', 'Mobiles', 'Laptops', 'Audio', 'Wearables', 'Gaming', 'TVs', 'Cameras', 'Appliances', 'Fashion'];
+  const brands = ['All', ...Array.from(new Set(products.map((p) => p.brand).filter(Boolean))).slice(0, 10)];
 
   useEffect(() => {
+    setInputQuery(queryParam);
+    setSelectedBrand('All');
     setLoading(true);
 
     const fetchSearchData = async () => {
@@ -188,23 +51,12 @@ function SearchResultsContent() {
         const res = await fetch(`/api/products/search?q=${encodeURIComponent(queryParam)}`);
         if (res.ok) {
           const data = await res.json();
-          if (data.products && data.products.length > 0) {
-            setProducts(data.products);
-          } else {
-            // Fallback filtering on mock dataset matching queryParam
-            const filtered = SEARCH_MOCK_DATA.filter(
-              (item) =>
-                item.title.toLowerCase().includes(queryParam.toLowerCase()) ||
-                item.brand.toLowerCase().includes(queryParam.toLowerCase()) ||
-                (item.category || '').toLowerCase().includes(queryParam.toLowerCase())
-            );
-            setProducts(filtered.length > 0 ? filtered : SEARCH_MOCK_DATA);
-          }
+          setProducts(data.products || []);
         } else {
-          setProducts(SEARCH_MOCK_DATA);
+          setProducts([]);
         }
-      } catch (err) {
-        setProducts(SEARCH_MOCK_DATA);
+      } catch {
+        setProducts([]);
       } finally {
         setLoading(false);
       }

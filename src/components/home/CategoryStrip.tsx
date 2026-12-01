@@ -55,7 +55,7 @@ export function CategoryStrip() {
           {CATEGORIES.map((cat) => (
             <Link
               key={cat.id}
-              href={`/search?category=${encodeURIComponent(cat.name)}`}
+              href={`/category/${cat.id}`}
               className="group p-4 bg-[#FFFCF7] border border-[#E5D9CC] rounded-2xl flex flex-col items-center text-center transition-all duration-200 hover:-translate-y-1 hover:border-[#E9A27F] hover:bg-[#F3C1A6]/15 hover:shadow-md"
             >
               <div className="w-12 h-12 rounded-xl bg-[#F8F3EA] flex items-center justify-center mb-3 group-hover:bg-[#FFFCF7] transition-colors">
