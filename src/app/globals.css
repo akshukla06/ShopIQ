@@ -1,0 +1,257 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    /* Color Palette */
+    --color-primary-peach: #E9A27F;
+    --color-primary-peach-hover: #DF936E;
+    --color-soft-peach: #F3C1A6;
+    --color-light-cream: #F8F3EA;
+    --color-warm-cream: #EFE4D3;
+    --color-light-brown: #A98467;
+    --color-dark-brown: #4B382D;
+    --color-warm-white: #FFFCF7;
+    --color-pure-white: #FFFFFF;
+    --color-border-beige: #E5D9CC;
+    --color-muted-brown: #7C6354;
+
+    /* Theme Token Mappings */
+    --background: var(--color-light-cream);
+    --foreground: var(--color-dark-brown);
+    --card: var(--color-warm-white);
+    --card-foreground: var(--color-dark-brown);
+    --border: var(--color-border-beige);
+    --muted: var(--color-warm-cream);
+    --muted-foreground: var(--color-muted-brown);
+    --primary: var(--color-primary-peach);
+    --primary-foreground: #FFFFFF;
+
+    /* Fonts */
+    --font-sans: var(--font-inter), system-ui, -apple-system, sans-serif;
+    --font-heading: var(--font-manrope), var(--font-inter), sans-serif;
+  }
+}
+
+body {
+  background-color: var(--color-light-cream);
+  color: var(--color-dark-brown);
+  font-family: var(--font-sans);
+  font-feature-settings: 'tnum' on, 'lnum' on;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, h4, h5, h6 {
+  font-family: var(--font-heading);
+  color: var(--color-dark-brown);
+  letter-spacing: -0.025em;
+  font-weight: 700;
+}
+
+/* Tabular Numbers for Prices */
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Warm elevated card styling */
+.shopiq-card {
+  background-color: var(--color-warm-white);
+  border: 1px solid var(--color-border-beige);
+  border-radius: 16px;
+  box-shadow: 0 4px 20px -2px rgba(75, 56, 45, 0.05);
+  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.shopiq-card:hover {
+  border-color: var(--color-soft-peach);
+  box-shadow: 0 8px 30px -4px rgba(75, 56, 45, 0.09);
+}
+
+/* Primary Button Styling */
+.btn-primary {
+  background-color: var(--color-primary-peach);
+  color: #FFFFFF;
+  font-weight: 600;
+  border-radius: 9999px;
+  padding: 0.75rem 1.75rem;
+  transition: all 0.2s ease;
+  box-shadow: 0 2px 10px rgba(233, 162, 127, 0.3);
+}
+
+.btn-primary:hover {
+  background-color: var(--color-primary-peach-hover);
+  box-shadow: 0 4px 16px rgba(233, 162, 127, 0.45);
+  transform: translateY(-1px);
+}
+
+/* Secondary Button Styling */
+.btn-secondary {
+  background-color: var(--color-warm-cream);
+  color: var(--color-dark-brown);
+  font-weight: 600;
+  border-radius: 9999px;
+  padding: 0.75rem 1.75rem;
+  border: 1px solid var(--color-border-beige);
+  transition: all 0.2s ease;
+}
+
+.btn-secondary:hover {
+  background-color: var(--color-soft-peach);
+  border-color: var(--color-primary-peach);
+  transform: translateY(-1px);
+}
+
+/* Subtle Price Badge */
+.badge-best-price {
+  background-color: #E6F4EA;
+  color: #137333;
+  font-weight: 600;
+  font-size: 0.75rem;
+  padding: 0.25rem 0.65rem;
+  border-radius: 9999px;
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--color-light-cream);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--color-border-beige);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--color-light-brown);
+}
+
+/* ==========================================================================
+   REBEL FIREBASE AUTH THEME SYSTEM
+   High-contrast Parchment + Cyber Frosted Glass + Dark Espresso + Neon Cyan Glow
+   ========================================================================== */
+
+.font-rebel {
+  font-family: var(--font-cinzel), 'Cinzel', Georgia, serif;
+}
+
+/* Authentic Japanese Washi / Fibrous Parchment Canvas */
+.rebel-parchment {
+  background-color: #F5ECE0;
+  background-image: 
+    radial-gradient(circle at 50% 25%, rgba(255, 255, 255, 0.75) 0%, rgba(246, 237, 226, 0.5) 55%, rgba(230, 214, 194, 0.75) 100%),
+    url("data:image/svg+xml,%3Csvg width='400' height='400' viewBox='0 0 400 400' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.04' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='matrix' values='0 0 0 0 0.52 0 0 0 0 0.42 0 0 0 0 0.35 0 0 0 0.08 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3Cpath d='M30 40 Q 85 125 160 90 T 320 220 Q 360 300 240 370' stroke='rgba(180,140,110,0.22)' stroke-width='1.2' fill='none' stroke-linecap='round'/%3E%3Cpath d='M90 310 Q 140 240 215 260 T 375 140' stroke='rgba(190,150,120,0.18)' stroke-width='0.9' fill='none' stroke-linecap='round'/%3E%3Cpath d='M10 200 Q 120 180 185 295 T 345 320' stroke='rgba(170,130,100,0.16)' stroke-width='0.8' fill='none' stroke-linecap='round'/%3E%3Cpath d='M220 30 Q 255 110 335 90' stroke='rgba(200,160,130,0.2)' stroke-width='1.1' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-size: auto, 400px 400px;
+}
+
+/* Left Vertical Cyber Frosted Glass Strip */
+.rebel-frosted-strip {
+  background: linear-gradient(180deg, 
+    rgba(165, 230, 252, 0.45) 0%, 
+    rgba(186, 230, 253, 0.28) 30%, 
+    rgba(246, 178, 142, 0.32) 70%, 
+    rgba(224, 122, 95, 0.52) 100%
+  );
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-right: 1.5px solid rgba(56, 189, 248, 0.65);
+  box-shadow: 0 0 20px rgba(56, 189, 248, 0.25), inset 0 0 12px rgba(255, 255, 255, 0.4);
+}
+
+/* Neon Cyan Halo Button (EXECUTE SIGNUP) */
+.rebel-btn-execute {
+  background-color: #DF7149;
+  color: #FFFFFF;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  border: 2px solid #5CE1E6;
+  box-shadow: 0 0 18px rgba(92, 225, 230, 0.85), 0 0 35px rgba(92, 225, 230, 0.4);
+  transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.rebel-btn-execute:hover {
+  background-color: #E87A53;
+  box-shadow: 0 0 25px rgba(92, 225, 230, 0.95), 0 0 45px rgba(92, 225, 230, 0.55);
+  transform: translateY(-1px);
+}
+
+.rebel-btn-execute:active {
+  transform: translateY(1px);
+  box-shadow: 0 0 14px rgba(92, 225, 230, 0.7);
+}
+
+/* Frosted Cyber Form Inputs */
+.rebel-input-field {
+  background: rgba(255, 255, 255, 0.12);
+  border: 1.5px solid rgba(233, 162, 127, 0.45);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  color: #FFFFFF;
+  transition: all 0.2s ease;
+}
+
+.rebel-input-field:focus {
+  border-color: #38BDF8;
+  box-shadow: 0 0 16px rgba(56, 189, 248, 0.8), inset 0 0 10px rgba(56, 189, 248, 0.28);
+  background: rgba(255, 255, 255, 0.18);
+  outline: none;
+  caret-color: #38BDF8;
+}
+
+/* Rotated Vertical Typography for Column Footer */
+.rebel-vertical-text {
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  text-orientation: mixed;
+  letter-spacing: 0.25em;
+}
+
+/* ==========================================================================
+   BUYHATKE-INSPIRED DESIGN SYSTEM TOKENS & UTILITIES
+   Modern E-Commerce, Focus Rings, Floating Cards & Radial Steal Tiers
+   ========================================================================== */
+
+/* High-Conversion Elevated Search Focus Ring */
+.bh-search-box {
+  background-color: #FFFFFF;
+  border: 1px solid #CAD5E2;
+  box-shadow: 0 4px 20px -2px rgba(2, 6, 24, 0.06);
+  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.bh-search-box:focus-within {
+  border-color: #5855E5;
+  box-shadow: 0 0 0 4px rgba(88, 85, 229, 0.15), 0 8px 30px -4px rgba(88, 85, 229, 0.12);
+}
+
+/* Floating Card Physics */
+.bh-card-float {
+  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.bh-card-float:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 12px 30px -4px rgba(2, 6, 24, 0.08);
+}
+
+/* Radial Steal Discount Cards */
+.bh-steal-card-40 {
+  background: radial-gradient(66.98% 66.98% at 50% 50%, #FFFFFF 64.42%, #E8F8F0 99.04%);
+}
+
+.bh-steal-card-50 {
+  background: radial-gradient(66.98% 66.98% at 50% 50%, #FFFFFF 64.42%, #E5F1FF 99.04%);
+}
+
+.bh-steal-card-60 {
+  background: radial-gradient(66.98% 66.98% at 50% 50%, #FFFFFF 64.42%, #EFEFFF 99.04%);
+}
+
+.bh-steal-card-70 {
+  background: radial-gradient(66.98% 66.98% at 50% 50%, #FFFFFF 64.42%, #FFF8E7 99.04%);
+}
+

@@ -1,0 +1,120 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Retailer {
+  id               String   @id
+  name             String
+  logo             String
+  domain           String
+  status           String   // 'healthy' | 'degraded' | 'offline'
+  lastRefresh      String
+  productsTracked  Int
+  affiliateEnabled Boolean
+  dataFetchMethod  String
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+  offers           Offer[]
+}
+
+model Product {
+  id                   String         @id @default(uuid())
+  gtin                 String?
+  mpn                  String?
+  sku                  String?
+  title                String
+  normalizedTitle      String
+  brand                String
+  model                String
+  category             String
+  subcategory          String
+  primaryImage         String
+  additionalImagesJson String         @default("[]") // JSON Array
+  specsJson            String         // JSON string of specs
+  rating               Float
+  reviewCount          Int
+  lowestPrice          Float
+  lowestPriceRetailer  String
+  highestPrice         Float
+  availableStoresCount Int
+  priceLastUpdated     String
+  overallFreshness     String
+  priceStatsJson       String         // JSON object
+  dealQuality          String
+  dealVerdictReason    String
+  createdAt            DateTime       @default(now())
+  updatedAt            DateTime       @updatedAt
+  offers               Offer[]
+  priceHistories       PriceHistory[]
+  alerts               PriceAlert[]
+}
+
+model Offer {
+  id                        String   @id @default(uuid())
+  productId                 String
+  retailerId                String
+  retailerProductId         String
+  displayedPrice            Float
+  mrp                       Float
+  discountPercentage        Float
+  currency                  String   @default("INR")
+  availability              String
+  sellerName                String
+  sellerRating              Float?
+  deliveryInfo              String
+  freeDelivery              Boolean  @default(true)
+  productUrl                String
+  affiliateUrl              String
+  lastCheckedAt             String
+  freshness                 String
+  dataScore                 Float
+  applicableOffersJson      String   @default("[]") // JSON Array of BankOffer
+  estimatedEffectivePrice   Float
+  effectivePriceBreakdownJson String // JSON Object
+  createdAt                 DateTime @default(now())
+  updatedAt                 DateTime @updatedAt
+
+  product  Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  retailer Retailer @relation(fields: [retailerId], references: [id])
+
+  @@index([productId])
+  @@index([retailerId])
+}
+
+model PriceHistory {
+  id           String   @id @default(uuid())
+  productId    String
+  retailerId   String
+  retailerName String
+  price        Float
+  timestamp    String
+  createdAt    DateTime @default(now())
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([productId])
+}
+
+model PriceAlert {
+  id                 String   @id @default(uuid())
+  productId          String
+  productTitle       String
+  productImage       String
+  targetPrice        Float
+  currentLowestPrice Float
+  retailerId         String
+  email              String
+  status             String   @default("ACTIVE") // 'ACTIVE' | 'TRIGGERED'
+  createdAt          String
+  lastCheckedAt      String
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([productId])
+  @@index([email])
+}
