@@ -2,98 +2,130 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { Star, Store, ChevronRight } from 'lucide-react';
+import Image from 'next/image';
+import { ArrowRight, ExternalLink, Star } from 'lucide-react';
 import { NormalizedProduct } from '@/lib/api/ecommerce-client';
+import { ProductCard } from '@/components/product-card';
+import { SectionHeading } from '@/components/shop/SectionHeading';
 
 interface TrendingProductsProps {
   products?: NormalizedProduct[];
 }
 
 export function TrendingProducts({ products = [] }: TrendingProductsProps) {
-  const displayProducts = products.slice(0, 8);
+  const lead = products[0];
+  const gridProducts = products.slice(1, 9);
 
   return (
-    <section className="py-16 bg-[#F8F3EA] border-t border-[#E5D9CC]">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between mb-10">
-          <div>
-            <span className="text-xs font-bold uppercase tracking-wider text-[#A98467]">
-              LIVE FROM INDIAN STORES
-            </span>
-            <h2 className="font-heading text-3xl font-extrabold text-[#4B382D] mt-0.5">
-              Trending Products
-            </h2>
-          </div>
-          <Link
-            href="/search?q=iphone"
-            className="text-xs font-bold text-[#4B382D] hover:text-[#E9A27F] flex items-center gap-1 transition-colors"
-          >
-            <span>Explore All</span>
-            <ChevronRight className="w-4 h-4" />
-          </Link>
-        </div>
+    <section className="section-pad border-b border-[var(--border-subtle)]">
+      <div className="container-main space-y-8">
+        <SectionHeading
+          number="02"
+          eyebrow="LIVE INDEX"
+          title="Featured Products"
+          subtitle="Standout devices and gear compared live against retail MRP."
+          actionHref="/search?q=iphone"
+          actionLabel="Explore all picks"
+        />
 
-        {displayProducts.length === 0 ? (
-          <div className="shopiq-card p-8 text-center text-sm text-[#7C6354]">
-            Live store catalog is loading. Try searching above for any product.
+        {products.length === 0 ? (
+          <div className="border border-[var(--border-subtle)] rounded-[var(--radius-frame)] p-8 text-center text-sm text-[var(--text-muted)]">
+            Live store catalog is syncing. Try searching above for any product.
           </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-            {displayProducts.map((prod) => {
-              const storeCount = prod.offers?.length || 1;
-              return (
-                <Link
-                  key={prod.id}
-                  href={`/product/${encodeURIComponent(prod.id)}`}
-                  className="shopiq-card group p-5 flex flex-col justify-between hover:-translate-y-1 transition-all duration-200"
-                >
-                  <div>
-                    <div className="h-44 w-full bg-[#F8F3EA] rounded-xl p-3 flex items-center justify-center relative overflow-hidden mb-4">
-                      <img
-                        src={prod.image}
-                        alt={prod.title}
-                        className="h-full w-full object-contain group-hover:scale-105 transition-transform duration-300"
-                      />
-                      <div className="absolute top-2.5 left-2.5 bg-white/90 backdrop-blur-md px-2.5 py-1 rounded-full text-[10px] font-bold text-[#4B382D] border border-[#E5D9CC] flex items-center gap-1">
-                        <Store className="w-3 h-3 text-[#E9A27F]" />
-                        <span>{storeCount > 1 ? `${storeCount} stores` : prod.retailer}</span>
-                      </div>
-                      {prod.discount >= 10 && (
-                        <div className="absolute top-2.5 right-2.5 bg-[#E6F4EA] text-[#137333] text-[10px] font-bold px-2 py-0.5 rounded-full">
-                          {prod.discount}% OFF
-                        </div>
+          <div className="space-y-8">
+            {/* Asymmetric Editorial Lead Spotlight */}
+            {lead && (
+              <div className="grid grid-cols-1 lg:grid-cols-12 border border-[var(--border-subtle)] rounded-[var(--radius-frame)] bg-[var(--bg-elevated)] overflow-hidden">
+                <div className="lg:col-span-5 bg-[var(--bg-image-frame)] border-b lg:border-b-0 lg:border-r border-[var(--border-subtle)] p-6 sm:p-8 flex items-center justify-center">
+                  <Link
+                    href={`/product/${encodeURIComponent(lead.id)}`}
+                    className="relative w-full aspect-[4/3] max-w-[300px] block group"
+                  >
+                    <Image
+                      src={lead.image}
+                      alt={lead.title}
+                      fill
+                      unoptimized
+                      sizes="(max-width: 1024px) 90vw, 320px"
+                      className="object-contain group-hover:scale-105 transition-transform duration-300"
+                    />
+                  </Link>
+                </div>
+
+                <div className="lg:col-span-7 p-6 sm:p-8 lg:p-10 flex flex-col justify-between gap-6">
+                  <div className="space-y-3">
+                    <div className="flex flex-wrap items-center gap-3 text-xs">
+                      <span className="badge badge-accent uppercase tracking-wider">Editor&apos;s Pick</span>
+                      <span className="text-[var(--text-muted)] font-semibold uppercase tracking-wider">
+                        {lead.brand} · {lead.category || 'Electronics'}
+                      </span>
+                      <span className="inline-flex items-center gap-1 font-bold text-[var(--text-primary)]">
+                        <Star className="w-3.5 h-3.5 fill-[var(--color-warning)] text-[var(--color-warning)]" strokeWidth={1.5} />
+                        {lead.rating} ({lead.reviewCount.toLocaleString()})
+                      </span>
+                    </div>
+
+                    <h3 className="type-h2 text-[var(--text-primary)]">
+                      <Link
+                        href={`/product/${encodeURIComponent(lead.id)}`}
+                        className="hover:text-[var(--color-primary)] transition-colors"
+                      >
+                        {lead.title}
+                      </Link>
+                    </h3>
+
+                    <p className="prose-copy text-sm text-[var(--text-secondary)]">
+                      {lead.highlights && lead.highlights.length > 0
+                        ? lead.highlights.slice(0, 3).join(' · ')
+                        : `Verified live lowest price across Indian stores with direct retailer checkout at ${lead.retailer}.`}
+                    </p>
+                  </div>
+
+                  <div className="flex flex-wrap items-center justify-between gap-4 pt-5 border-t border-[var(--border-subtle)]">
+                    <div className="flex items-baseline gap-3 tabular-nums">
+                      <span className="text-3xl font-extrabold text-[var(--color-success)]">
+                        ₹{lead.price.toLocaleString('en-IN')}
+                      </span>
+                      {lead.originalPrice > lead.price && (
+                        <span className="text-sm text-[var(--text-muted)] line-through">
+                          MRP ₹{lead.originalPrice.toLocaleString('en-IN')}
+                        </span>
+                      )}
+                      {lead.discount > 0 && (
+                        <span className="badge badge-success">{lead.discount}% OFF</span>
                       )}
                     </div>
 
-                    <div className="flex items-center gap-1 text-xs text-[#A98467] font-medium mb-1">
-                      <div className="flex items-center text-[#E9A27F]">
-                        <Star className="w-3.5 h-3.5 fill-[#E9A27F]" />
-                      </div>
-                      <span className="font-bold text-[#4B382D]">{prod.rating}</span>
-                      <span>({prod.reviewCount.toLocaleString()})</span>
-                    </div>
-
-                    <h3 className="font-heading text-sm font-bold text-[#4B382D] line-clamp-2 leading-snug group-hover:text-[#E9A27F] transition-colors mb-4">
-                      {prod.title}
-                    </h3>
-                  </div>
-
-                  <div className="pt-3 border-t border-[#EFE4D3] flex items-center justify-between">
-                    <div>
-                      <span className="text-[10px] text-[#A98467] font-bold block uppercase tracking-wider">
-                        {storeCount > 1 ? 'Lowest Offer' : prod.retailer}
-                      </span>
-                      <span className="text-lg font-extrabold text-[#4B382D] tabular-nums">
-                        ₹{prod.price.toLocaleString('en-IN')}
-                      </span>
-                    </div>
-                    <div className="w-8 h-8 rounded-full bg-[#F8F3EA] group-hover:bg-[#E9A27F] group-hover:text-white flex items-center justify-center text-[#4B382D] transition-colors">
-                      <ChevronRight className="w-4 h-4" />
+                    <div className="flex flex-wrap items-center gap-2.5">
+                      <Link
+                        href={`/product/${encodeURIComponent(lead.id)}`}
+                        className="btn-primary text-xs"
+                      >
+                        <span>Compare {lead.offers?.length || 1} {(lead.offers?.length || 1) > 1 ? 'Stores' : 'Store'}</span>
+                        <ArrowRight className="w-4 h-4" strokeWidth={1.5} />
+                      </Link>
+                      <a
+                        href={lead.productUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="btn-outline text-xs"
+                      >
+                        <span>Buy on {lead.retailer}</span>
+                        <ExternalLink className="w-3.5 h-3.5" strokeWidth={1.5} />
+                      </a>
                     </div>
                   </div>
-                </Link>
-              );
-            })}
+                </div>
+              </div>
+            )}
+
+            {/* Studio Grid */}
+            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-5">
+              {gridProducts.map((prod) => (
+                <ProductCard key={prod.id} product={prod} viewMode="grid" />
+              ))}
+            </div>
           </div>
         )}
       </div>

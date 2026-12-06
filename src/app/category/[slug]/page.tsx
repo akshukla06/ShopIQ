@@ -1,13 +1,33 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useParams } from 'next/navigation';
-import { Navbar } from '@/components/navbar';
-import { Footer } from '@/components/footer';
-import { PriceBadge } from '@/components/price-badge';
-import { ArrowRight, Flame, Layers, Sparkles, ExternalLink } from 'lucide-react';
-import { NormalizedProduct } from '@/lib/api/ecommerce-client';
 import Link from 'next/link';
+import { SiteLayout } from '@/components/layout/SiteLayout';
+import { ProductCard } from '@/components/product-card';
+import { Breadcrumbs } from '@/components/shop/Breadcrumbs';
+import { PageMasthead } from '@/components/shop/PageMasthead';
+import { ProductSkeletonGrid } from '@/components/shop/ProductSkeletonGrid';
+import { TrendingNowStrip } from '@/components/shop/TrendingNowStrip';
+import {
+  ProductFilterSidebar,
+  PriceRangeOption,
+  matchesPriceRange,
+} from '@/components/shop/ProductFilterSidebar';
+import { NormalizedProduct } from '@/lib/api/ecommerce-client';
+import { fetchProductsCached } from '@/lib/api/client-search-cache';
+import { Layers, SlidersHorizontal, ChevronDown } from 'lucide-react';
+
+const CATEGORY_LINKS = [
+  { label: 'Mobiles', href: '/category/mobiles', key: 'mobiles' },
+  { label: 'Laptops', href: '/category/laptops', key: 'laptops' },
+  { label: 'Audio', href: '/category/audio', key: 'audio' },
+  { label: 'Smartwatches', href: '/category/wearables', key: 'wearables' },
+  { label: 'TVs', href: '/category/tvs', key: 'tvs' },
+  { label: 'Gaming', href: '/category/gaming', key: 'gaming' },
+  { label: 'Cameras', href: '/category/cameras', key: 'cameras' },
+  { label: 'Fashion', href: '/category/fashion', key: 'fashion' },
+];
 
 export default function CategoryPage() {
   const params = useParams();
@@ -16,167 +36,212 @@ export default function CategoryPage() {
 
   const [products, setProducts] = useState<NormalizedProduct[]>([]);
   const [loading, setLoading] = useState(true);
+  const [sortBy, setSortBy] = useState<'relevance' | 'price-asc' | 'price-desc' | 'rating'>('relevance');
+  const [visibleCount, setVisibleCount] = useState(12);
+  const [isFilterOpen, setIsFilterOpen] = useState(false);
+  const [selectedBrand, setSelectedBrand] = useState('All');
+  const [selectedPriceRange, setSelectedPriceRange] = useState<PriceRangeOption['id']>('all');
+  const [selectedRating, setSelectedRating] = useState<number>(0);
 
   useEffect(() => {
-    const fetchCategoryProducts = async () => {
-      setLoading(true);
-      try {
-        const slugQueries: Record<string, string> = {
-          mobiles: 'smartphone',
-          laptops: 'laptop',
-          headphones: 'headphones',
-          audio: 'headphones',
-          tvs: 'smart tv',
-          gaming: 'playstation',
-          cameras: 'camera',
-          appliances: 'washing machine',
-          fashion: 'shirt',
-          wearables: 'smartwatch',
-        };
-        const query = slugQueries[slug.toLowerCase()] || slug;
-        const res = await fetch(`/api/products/search?q=${encodeURIComponent(query)}`);
-        const data = await res.json();
-        setProducts(data.products || []);
-      } catch (err) {
-        setProducts([]);
-      } finally {
-        setLoading(false);
-      }
+    let active = true;
+    setLoading(true);
+    setSelectedBrand('All');
+    setSelectedPriceRange('all');
+    setSelectedRating(0);
+    setVisibleCount(12);
+
+    const slugQueries: Record<string, string> = {
+      mobiles: 'smartphone',
+      laptops: 'laptop',
+      headphones: 'headphones',
+      audio: 'headphones',
+      tvs: 'smart tv',
+      gaming: 'playstation',
+      cameras: 'camera',
+      appliances: 'washing machine',
+      fashion: 'shirt',
+      wearables: 'smartwatch',
     };
-    fetchCategoryProducts();
+    const query = slugQueries[slug.toLowerCase()] || slug;
+
+    fetchProductsCached(query)
+      .then((list) => {
+        if (active) setProducts(list);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
   }, [slug]);
 
+  const brands = useMemo(
+    () => ['All', ...Array.from(new Set(products.map((p) => p.brand).filter(Boolean))).slice(0, 12)],
+    [products]
+  );
+
+  const sortedProducts = useMemo(() => {
+    const filtered = products.filter((p) => {
+      if (!matchesPriceRange(p.price, selectedPriceRange)) return false;
+      if (selectedBrand !== 'All' && p.brand.toLowerCase() !== selectedBrand.toLowerCase()) return false;
+      if (selectedRating > 0 && p.rating < selectedRating) return false;
+      return true;
+    });
+    return filtered.sort((a, b) => {
+      if (sortBy === 'price-asc') return a.price - b.price;
+      if (sortBy === 'price-desc') return b.price - a.price;
+      if (sortBy === 'rating') return b.rating - a.rating;
+      return 0;
+    });
+  }, [products, selectedPriceRange, selectedBrand, selectedRating, sortBy]);
+
+  const paginatedProducts = sortedProducts.slice(0, visibleCount);
+  const hasMore = visibleCount < sortedProducts.length;
+  const hasActiveFilters = selectedBrand !== 'All' || selectedPriceRange !== 'all' || selectedRating > 0;
+
+  const clearFilters = () => {
+    setSelectedBrand('All');
+    setSelectedPriceRange('all');
+    setSelectedRating(0);
+  };
+
   return (
-    <div className="min-h-screen flex flex-col bg-zinc-950 text-zinc-100 font-sans selection:bg-indigo-600 selection:text-white">
-      <Navbar />
+    <SiteLayout>
+      <section className="section-pad">
+        <div className="container-main space-y-6">
+          <Breadcrumbs items={[{ label: 'Categories', href: '/search' }, { label: categoryName }]} />
 
-      <main className="flex-1 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-10 w-full">
-        {/* Category Hero Banner */}
-        <div className="bg-gradient-to-r from-indigo-950 via-zinc-900 to-purple-950 border border-indigo-500/30 text-white p-8 rounded-3xl shadow-2xl space-y-3">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-500/20 text-indigo-300 text-xs font-bold border border-indigo-500/30">
-            <Layers className="w-3.5 h-3.5" />
-            <span>Category Portal</span>
-          </div>
-          <h1 className="text-3xl sm:text-4xl font-extrabold font-heading">
-            Compare Live {categoryName} Prices in India
-          </h1>
-          <p className="text-xs sm:text-sm text-zinc-300 max-w-2xl">
-            Live products, real store prices & instant deals fetched directly from Indian e-commerce API.
-          </p>
-        </div>
+          <PageMasthead
+            index="02"
+            eyebrow="DEPARTMENT FEED"
+            title={`${categoryName} Prices Across India`}
+            description="Every in-stock listing compared live against retail MRP across 17 Indian e-commerce stores."
+          />
 
-        {/* Subcategories Pills */}
-        <div className="flex flex-wrap gap-2.5">
-          {['Smartphones', 'Gaming Laptops', 'OLED TVs', 'Headphones', 'Smartwatches'].map((sub) => (
-            <Link
-              key={sub}
-              href={`/search?q=${encodeURIComponent(sub)}`}
-              className="px-4 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-xs font-bold text-zinc-300 hover:text-white hover:border-indigo-500 transition-all"
-            >
-              {sub}
-            </Link>
-          ))}
-        </div>
-
-        {/* Products Grid */}
-        <section className="space-y-4">
-          <div className="flex items-center justify-between">
-            <h2 className="text-xl font-extrabold text-white font-heading">
-              Live Real Products in {categoryName}
-            </h2>
-            <span className="text-xs text-zinc-400">{products.length} live items found</span>
-          </div>
-
-          {loading ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-              {[1, 2, 3, 4, 5, 6, 7, 8].map((n) => (
-                <div key={n} className="bg-zinc-900 border border-zinc-800 rounded-3xl p-4 space-y-3 animate-pulse">
-                  <div className="bg-zinc-800 rounded-2xl aspect-square" />
-                  <div className="h-4 bg-zinc-800 rounded w-3/4" />
-                  <div className="h-4 bg-zinc-800 rounded w-1/2" />
-                </div>
-              ))}
-            </div>
-          ) : products.length === 0 ? (
-            <div className="text-center py-16 bg-zinc-900 rounded-3xl border border-zinc-800 p-8 space-y-3">
-              <h3 className="text-lg font-bold text-white">No live products found for {categoryName}</h3>
-              <p className="text-xs text-zinc-400">Try searching for generic terms like &quot;iPhone&quot; or &quot;Laptop&quot;.</p>
-              <Link href="/search?q=iPhone" className="inline-block px-5 py-2.5 bg-indigo-600 text-white font-bold text-xs rounded-xl">
-                Browse Real Products
-              </Link>
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-              {products.map((product) => (
-                <div
-                  key={product.id}
-                  className="bg-zinc-900 border border-zinc-800 rounded-3xl p-4 flex flex-col justify-between group hover:border-indigo-500/50 transition-all shadow-xl"
+          {/* Horizontal Scrollable Category Navigation */}
+          <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+            {CATEGORY_LINKS.map((sub) => {
+              const active = slug.toLowerCase() === sub.key;
+              return (
+                <Link
+                  key={sub.href}
+                  href={sub.href}
+                  className={`${
+                    active ? 'btn-primary' : 'btn-secondary'
+                  } rounded-full text-xs whitespace-nowrap shrink-0`}
                 >
-                  <div>
-                    <div className="relative mb-3 overflow-hidden rounded-2xl bg-zinc-950 aspect-square flex items-center justify-center p-2">
-                      <img
-                        src={product.image}
-                        alt={product.title}
-                        className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-300"
-                      />
-                      {product.discount > 0 && (
-                        <div className="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full bg-emerald-500 text-white font-extrabold text-[10px]">
-                          {product.discount}% OFF
-                        </div>
-                      )}
-                    </div>
+                  {sub.label}
+                </Link>
+              );
+            })}
+          </div>
 
-                    <span className="text-[10px] font-bold text-indigo-400 uppercase tracking-wider">{product.brand}</span>
-                    <Link href={`/product/${encodeURIComponent(product.id)}`}>
-                      <h3 className="font-bold text-sm text-white line-clamp-2 leading-snug group-hover:text-indigo-400 transition-colors">
-                        {product.title}
-                      </h3>
-                    </Link>
-                  </div>
+          {/* Toolbar */}
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <p className="text-sm text-[var(--text-muted)] font-medium">
+              Showing {paginatedProducts.length} of {sortedProducts.length} products in {categoryName}
+            </p>
 
-                  <div className="mt-4 pt-3 border-t border-zinc-800">
-                    <div className="flex items-baseline gap-2">
-                      <span className="text-xl font-extrabold text-emerald-400 tabular-nums">
-                        ₹{product.price.toLocaleString('en-IN')}
-                      </span>
-                      {product.originalPrice > product.price && (
-                        <span className="text-xs text-zinc-500 line-through tabular-nums">
-                          ₹{product.originalPrice.toLocaleString('en-IN')}
-                        </span>
-                      )}
-                    </div>
+            <div className="flex items-center gap-2.5">
+              <button
+                type="button"
+                onClick={() => setIsFilterOpen(!isFilterOpen)}
+                className="lg:hidden btn-secondary text-xs"
+              >
+                <SlidersHorizontal className="w-4 h-4 text-[var(--color-primary)]" strokeWidth={1.75} />
+                <span>Filters</span>
+              </button>
 
-                    <div className="text-[11px] text-zinc-400 mt-1">
-                      At <span className="font-semibold text-white">{product.retailer}</span>
-                    </div>
-
-                    <div className="mt-3 flex gap-2">
-                      <Link
-                        href={`/product/${encodeURIComponent(product.id)}`}
-                        className="flex-1 py-2 bg-zinc-800 hover:bg-zinc-700 text-white font-bold rounded-xl text-xs flex items-center justify-center transition-colors"
-                      >
-                        Compare
-                      </Link>
-                      <a
-                        href={product.productUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="flex-1 py-2 bg-indigo-600 hover:bg-indigo-500 text-white font-bold rounded-xl text-xs flex items-center justify-center gap-1.5 transition-colors"
-                      >
-                        <span>Store</span>
-                        <ExternalLink className="w-3.5 h-3.5" />
-                      </a>
-                    </div>
-                  </div>
-                </div>
-              ))}
+              <div className="relative">
+                <select
+                  value={sortBy}
+                  onChange={(e) =>
+                    setSortBy(e.target.value as 'relevance' | 'price-asc' | 'price-desc' | 'rating')
+                  }
+                  className="input-field appearance-none pr-9 text-xs font-semibold cursor-pointer"
+                >
+                  <option value="relevance">Sort: Featured</option>
+                  <option value="price-asc">Price: Low to High</option>
+                  <option value="price-desc">Price: High to Low</option>
+                  <option value="rating">Highest Rated</option>
+                </select>
+                <ChevronDown
+                  className="w-4 h-4 text-[var(--text-muted)] absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                  strokeWidth={1.75}
+                />
+              </div>
             </div>
-          )}
-        </section>
-      </main>
+          </div>
 
-      <Footer />
-    </div>
+          {/* Sidebar + 2/3/4 Grid */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
+            <ProductFilterSidebar
+              isOpenMobile={isFilterOpen}
+              brands={brands}
+              selectedBrand={selectedBrand}
+              onSelectBrand={setSelectedBrand}
+              selectedPriceRange={selectedPriceRange}
+              onSelectPriceRange={setSelectedPriceRange}
+              selectedRating={selectedRating}
+              onSelectRating={setSelectedRating}
+              hasActiveFilters={hasActiveFilters}
+              onClearFilters={clearFilters}
+            />
+
+            <div className="lg:col-span-9 space-y-8">
+              {loading ? (
+                <ProductSkeletonGrid count={8} />
+              ) : sortedProducts.length === 0 ? (
+                <div className="shopiq-card text-center py-16 p-8 space-y-4">
+                  <h3 className="type-h3 text-[var(--text-primary)]">No live products found for {categoryName}</h3>
+                  <p className="text-sm text-[var(--text-muted)]">
+                    Try adjusting filters or browse another category.
+                  </p>
+                  {hasActiveFilters ? (
+                    <button type="button" onClick={clearFilters} className="btn-primary">
+                      Reset Filters
+                    </button>
+                  ) : (
+                    <Link href="/search?q=iPhone" className="btn-primary inline-flex">
+                      Browse All Products
+                    </Link>
+                  )}
+                </div>
+              ) : (
+                <>
+                  <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-5">
+                    {paginatedProducts.map((product) => (
+                      <ProductCard key={product.id} product={product} viewMode="grid" />
+                    ))}
+                  </div>
+
+                  {hasMore && (
+                    <div className="text-center pt-4">
+                      <button
+                        type="button"
+                        onClick={() => setVisibleCount((prev) => prev + 12)}
+                        className="btn-secondary px-8"
+                      >
+                        Load More ({sortedProducts.length - paginatedProducts.length} more)
+                      </button>
+                    </div>
+                  )}
+                </>
+              )}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <TrendingNowStrip
+        query="smartwatch"
+        eyebrow="SHOP MORE DEPARTMENTS"
+        title="You May Also Like"
+        actionHref="/search?q=smartwatch"
+      />
+    </SiteLayout>
   );
 }
-

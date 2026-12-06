@@ -12,11 +12,18 @@ export async function GET(request: Request) {
 
     const normalizedProducts = await fetchAndNormalizeProducts(query);
 
-    return NextResponse.json({
-      query,
-      count: normalizedProducts.length,
-      products: normalizedProducts,
-    });
+    return NextResponse.json(
+      {
+        query,
+        count: normalizedProducts.length,
+        products: normalizedProducts,
+      },
+      {
+        headers: {
+          'Cache-Control': 'public, s-maxage=300, stale-while-revalidate=600',
+        },
+      }
+    );
   } catch (error: any) {
     console.error('API /api/products/search route error:', error?.message || error);
     return NextResponse.json(

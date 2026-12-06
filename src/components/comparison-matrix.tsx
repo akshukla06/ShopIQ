@@ -17,19 +17,17 @@ export const ComparisonMatrix: React.FC<ComparisonMatrixProps> = ({ products, on
 
   if (products.length === 0) {
     return (
-      <div className="text-center py-16 bg-zinc-900 rounded-3xl border border-zinc-800 p-8 space-y-4">
-        <p className="text-zinc-400 font-medium text-sm">No products selected for side-by-side comparison yet.</p>
-        <Link
-          href="/search"
-          className="inline-block px-5 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs rounded-xl transition-colors"
-        >
+      <div className="shopiq-card text-center py-16 p-8 space-y-4">
+        <p className="text-[var(--text-muted)] font-medium text-sm">
+          No products selected for side-by-side comparison yet.
+        </p>
+        <Link href="/search" className="btn-primary inline-flex text-sm">
           Browse Products to Compare
         </Link>
       </div>
     );
   }
 
-  // Determine category winner
   const getWinner = () => {
     if (priority === 'lowestPrice') {
       return [...products].sort((a, b) => a.lowestPrice - b.lowestPrice)[0];
@@ -56,11 +54,15 @@ export const ComparisonMatrix: React.FC<ComparisonMatrixProps> = ({ products, on
 
   return (
     <div className="space-y-6">
-      {/* Priority Selector Bar */}
-      <div className="bg-zinc-900 border border-zinc-800 rounded-3xl p-5 shadow-xl flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      {/* Priority Selector */}
+      <div className="shopiq-card p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h3 className="font-bold text-base text-white font-heading">Explainable Category Winner</h3>
-          <p className="text-xs text-zinc-400">Select what matters most to highlight the overall winning product</p>
+          <h3 className="font-bold text-base text-[var(--text-primary)] font-heading">
+            Explainable Category Winner
+          </h3>
+          <p className="text-xs text-[var(--text-muted)]">
+            Select what matters most to highlight the winning product
+          </p>
         </div>
 
         <div className="flex flex-wrap gap-2">
@@ -76,13 +78,9 @@ export const ComparisonMatrix: React.FC<ComparisonMatrixProps> = ({ products, on
               <button
                 key={item.id}
                 onClick={() => setPriority(item.id as PriorityMode)}
-                className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold transition-all ${
-                  isSel
-                    ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-600/25'
-                    : 'bg-zinc-800 text-zinc-300 hover:bg-zinc-700'
-                }`}
+                className={isSel ? 'btn-primary text-xs px-4' : 'btn-secondary text-xs px-4'}
               >
-                <Icon className="w-3.5 h-3.5" />
+                <Icon className="w-3.5 h-3.5" strokeWidth={1.75} />
                 <span>{item.label}</span>
               </button>
             );
@@ -90,49 +88,60 @@ export const ComparisonMatrix: React.FC<ComparisonMatrixProps> = ({ products, on
         </div>
       </div>
 
-      {/* Comparison Grid Table */}
-      <div className="overflow-x-auto bg-zinc-900 border border-zinc-800 rounded-3xl shadow-xl">
+      {/* Comparison Table */}
+      <div className="shopiq-card overflow-x-auto">
         <table className="w-full text-left border-collapse min-w-[650px]">
           <thead>
-            <tr className="border-b border-zinc-800">
-              <th className="p-5 w-48 bg-zinc-950/60 text-xs font-bold uppercase tracking-wider text-zinc-400">
+            <tr className="border-b border-[var(--border-subtle)]">
+              <th className="p-5 w-48 bg-[var(--bg-elevated)] text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
                 Product Details
               </th>
               {products.map((prod) => {
                 const isWinner = winner.id === prod.id;
                 return (
-                  <th key={prod.id} className={`p-5 text-center align-top relative ${isWinner ? 'bg-indigo-500/10' : ''}`}>
+                  <th
+                    key={prod.id}
+                    className={`p-5 text-center align-top relative ${
+                      isWinner ? 'bg-[var(--color-primary-soft)]' : ''
+                    }`}
+                  >
                     {onRemoveProduct && (
                       <button
                         onClick={() => onRemoveProduct(prod.id)}
-                        className="absolute right-3 top-3 text-zinc-400 hover:text-red-400 p-1.5 rounded-lg hover:bg-zinc-800 transition-colors"
+                        className="absolute right-3 top-3 w-9 h-9 text-[var(--text-muted)] hover:text-[var(--color-error)] rounded-lg hover:bg-[var(--color-error-soft)] flex items-center justify-center transition-colors cursor-pointer"
                         title="Remove Product"
                       >
-                        <Trash2 className="w-4 h-4" />
+                        <Trash2 className="w-4 h-4" strokeWidth={1.75} />
                       </button>
                     )}
 
                     {isWinner && (
-                      <div className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 text-[11px] font-extrabold mb-3">
-                        <Trophy className="w-3.5 h-3.5" />
+                      <div className="badge badge-success mb-3">
+                        <Trophy className="w-3.5 h-3.5" strokeWidth={1.75} />
                         <span>Winner</span>
                       </div>
                     )}
 
-                    <img src={prod.primaryImage} alt={prod.title} className="w-24 h-24 object-contain mx-auto rounded-xl mb-3" />
-                    <h4 className="font-bold text-xs text-white line-clamp-2 leading-tight">{prod.title}</h4>
+                    <div className="w-24 h-24 mx-auto rounded-xl bg-[var(--bg-image-frame)] border border-[var(--border-subtle)] p-2 mb-3 flex items-center justify-center">
+                      <img src={prod.primaryImage} alt={prod.title} className="w-full h-full object-contain" />
+                    </div>
+                    <h4 className="font-bold text-xs text-[var(--text-primary)] line-clamp-2 leading-snug">
+                      {prod.title}
+                    </h4>
 
-                    <div className="mt-2 text-lg font-extrabold text-emerald-400 tabular-nums">
+                    <div className="mt-2 text-lg font-extrabold text-[var(--color-success)] tabular-nums">
                       ₹{prod.lowestPrice.toLocaleString('en-IN')}
                     </div>
-                    <div className="text-[10px] text-zinc-400 mt-0.5">At {prod.lowestPriceRetailer.toUpperCase()}</div>
+                    <div className="text-[11px] text-[var(--text-muted)] mt-0.5 uppercase">
+                      At {prod.lowestPriceRetailer}
+                    </div>
 
                     <Link
-                      href={`/product/${prod.id}`}
-                      className="mt-3 inline-flex items-center gap-1 text-[11px] font-bold text-indigo-400 hover:text-indigo-300"
+                      href={`/product/${encodeURIComponent(prod.id)}`}
+                      className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-[var(--color-primary)] hover:underline"
                     >
                       <span>View Full Breakdown</span>
-                      <ExternalLink className="w-3 h-3" />
+                      <ExternalLink className="w-3 h-3" strokeWidth={1.75} />
                     </Link>
                   </th>
                 );
@@ -140,56 +149,56 @@ export const ComparisonMatrix: React.FC<ComparisonMatrixProps> = ({ products, on
             </tr>
           </thead>
 
-          <tbody className="divide-y divide-zinc-800 text-xs text-zinc-300">
+          <tbody className="divide-y divide-[var(--border-subtle)] text-xs text-[var(--text-secondary)]">
             <tr>
-              <td className="p-4 font-bold bg-zinc-950/40 text-zinc-400">Brand & Model</td>
+              <td className="p-4 font-bold bg-[var(--bg-elevated)] text-[var(--text-muted)]">Brand &amp; Model</td>
               {products.map((p) => (
-                <td key={p.id} className="p-4 text-center font-semibold text-white">
+                <td key={p.id} className="p-4 text-center font-semibold text-[var(--text-primary)]">
                   {p.brand} {p.model}
                 </td>
               ))}
             </tr>
 
             <tr>
-              <td className="p-4 font-bold bg-zinc-950/40 text-zinc-400">Rating & Reviews</td>
+              <td className="p-4 font-bold bg-[var(--bg-elevated)] text-[var(--text-muted)]">Rating &amp; Reviews</td>
               {products.map((p) => (
                 <td key={p.id} className="p-4 text-center">
-                  <span className="font-bold text-amber-400">{p.rating} ★</span> ({p.reviewCount} reviews)
+                  <span className="font-bold text-[var(--color-warning)]">{p.rating} ★</span> ({p.reviewCount} reviews)
                 </td>
               ))}
             </tr>
 
             <tr>
-              <td className="p-4 font-bold bg-zinc-950/40 text-zinc-400">Processor / Chip</td>
+              <td className="p-4 font-bold bg-[var(--bg-elevated)] text-[var(--text-muted)]">Processor / Specs</td>
               {products.map((p) => (
                 <td key={p.id} className="p-4 text-center font-medium">
-                  {p.specs.processor || 'N/A'}
+                  {p.specs.processor || Object.values(p.specs.rawAttributes || {})[0] || 'Standard Spec'}
                 </td>
               ))}
             </tr>
 
             <tr>
-              <td className="p-4 font-bold bg-zinc-950/40 text-zinc-400">RAM & Storage</td>
+              <td className="p-4 font-bold bg-[var(--bg-elevated)] text-[var(--text-muted)]">RAM &amp; Storage</td>
               {products.map((p) => (
                 <td key={p.id} className="p-4 text-center font-medium">
-                  {p.specs.ram || ''} {p.specs.storage || ''}
+                  {`${p.specs.ram || ''} ${p.specs.storage || ''}`.trim() || 'See Store'}
                 </td>
               ))}
             </tr>
 
             <tr>
-              <td className="p-4 font-bold bg-zinc-950/40 text-zinc-400">Battery & Charge</td>
+              <td className="p-4 font-bold bg-[var(--bg-elevated)] text-[var(--text-muted)]">Battery &amp; Charge</td>
               {products.map((p) => (
                 <td key={p.id} className="p-4 text-center font-medium">
-                  {p.specs.battery || 'N/A'}
+                  {p.specs.battery || 'Standard'}
                 </td>
               ))}
             </tr>
 
             <tr>
-              <td className="p-4 font-bold bg-zinc-950/40 text-zinc-400">Warranty</td>
+              <td className="p-4 font-bold bg-[var(--bg-elevated)] text-[var(--text-muted)]">Warranty</td>
               {products.map((p) => (
-                <td key={p.id} className="p-4 text-center text-zinc-400">
+                <td key={p.id} className="p-4 text-center text-[var(--text-muted)]">
                   {p.specs.warranty || '1 Year Brand Warranty'}
                 </td>
               ))}

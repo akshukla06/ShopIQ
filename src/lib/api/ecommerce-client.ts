@@ -78,6 +78,41 @@ const SHOPIFY_STORES: ShopifyStoreConfig[] = [
     defaultCategory: 'Fashion',
     defaultRating: 4.4,
   },
+  {
+    id: 'portronics',
+    name: 'Portronics',
+    baseUrl: 'https://www.portronics.com',
+    defaultCategory: 'Electronics',
+    defaultRating: 4.4,
+  },
+  {
+    id: 'boultaudio',
+    name: 'Boult Audio',
+    baseUrl: 'https://www.boultaudio.com',
+    defaultCategory: 'Audio',
+    defaultRating: 4.3,
+  },
+  {
+    id: 'fireboltt',
+    name: 'Fire-Boltt',
+    baseUrl: 'https://www.fireboltt.com',
+    defaultCategory: 'Wearables',
+    defaultRating: 4.3,
+  },
+  {
+    id: 'campusshoes',
+    name: 'Campus Shoes',
+    baseUrl: 'https://www.campusshoes.com',
+    defaultCategory: 'Fashion',
+    defaultRating: 4.4,
+  },
+  {
+    id: 'neemans',
+    name: "Neeman's",
+    baseUrl: 'https://www.neemans.com',
+    defaultCategory: 'Fashion',
+    defaultRating: 4.5,
+  },
 ];
 
 const BROWSER_HEADERS = {
@@ -86,9 +121,32 @@ const BROWSER_HEADERS = {
   Accept: 'application/json, text/plain, */*',
 };
 
-const CACHE_TTL_MS = 5 * 60 * 1000;
-const productCache = new Map<string, { product: NormalizedProduct; expiresAt: number }>();
-const searchCache = new Map<string, { products: NormalizedProduct[]; expiresAt: number }>();
+const CACHE_TTL_MS = 10 * 60 * 1000;
+const STALE_TTL_MS = 30 * 60 * 1000;
+
+interface SharedEcommerceCache {
+  productCache: Map<string, { product: NormalizedProduct; expiresAt: number }>;
+  searchCache: Map<string, { products: NormalizedProduct[]; freshUntil: number; staleUntil: number }>;
+  inflight: Map<string, Promise<NormalizedProduct[]>>;
+}
+
+const globalForShopCache = globalThis as unknown as {
+  __shopiqEcommerceCache?: SharedEcommerceCache;
+};
+
+const sharedCache: SharedEcommerceCache =
+  globalForShopCache.__shopiqEcommerceCache ?? {
+    productCache: new Map(),
+    searchCache: new Map(),
+    inflight: new Map(),
+  };
+
+if (!globalForShopCache.__shopiqEcommerceCache) {
+  globalForShopCache.__shopiqEcommerceCache = sharedCache;
+}
+
+const productCache = sharedCache.productCache;
+const searchCache = sharedCache.searchCache;
 
 function cacheProducts(products: NormalizedProduct[]) {
   const expiresAt = Date.now() + CACHE_TTL_MS;
@@ -168,12 +226,14 @@ function extractStorage(text: string): string | null {
 
 function tokenizeModel(title: string): Set<string> {
   const stopWords = new Set([
-    'with', 'and', 'for', 'the', 'new', 'edition', 'series', 'india',
+    'with', 'and', 'for', 'the', 'new', 'edition', 'series', 'india', 'rom', 'ram',
     'black', 'white', 'blue', 'green', 'red', 'silver', 'gold', 'grey', 'gray',
     'pink', 'purple', 'titanium', 'obsidian', 'midnight', 'starlight', 'cosmic',
     'orange', 'natural', 'ultramarine', 'teal', 'desert', '5g', '4g', 'wifi',
+    'unlocked', 'smartphone', 'mobile', 'phone', 'online', 'buy', 'apple', 'storage',
   ]);
-  const cleaned = title
+  const coreTitle = title.split(/[:|]/)[0] || title;
+  const cleaned = coreTitle
     .toLowerCase()
     .replace(/(\d+)\s+(gb|tb|mah|hz|mm|inch|w)\b/g, '$1$2')
     .replace(/[^a-z0-9\s]/g, ' ')
@@ -201,7 +261,7 @@ function areSameProduct(a: NormalizedProduct, b: NormalizedProduct): boolean {
   }
   const union = tokensA.size + tokensB.size - intersection;
   const jaccard = union > 0 ? intersection / union : 0;
-  return jaccard >= 0.72;
+  return jaccard >= 0.65;
 }
 
 function mergeCrossStoreProducts(items: NormalizedProduct[]): NormalizedProduct[] {
@@ -282,8 +342,8 @@ async function fetchCromaProducts(query: string): Promise<NormalizedProduct[]> {
 
     const res = await fetch(url, {
       headers: BROWSER_HEADERS,
-      signal: AbortSignal.timeout(6000),
-      next: { revalidate: 120 },
+      signal: AbortSignal.timeout(3500),
+      next: { revalidate: 300 },
     });
     if (!res.ok) return [];
 
@@ -436,8 +496,8 @@ async function fetchRelianceProducts(query: string): Promise<NormalizedProduct[]
 
     const res = await fetch(url, {
       headers: BROWSER_HEADERS,
-      signal: AbortSignal.timeout(6000),
-      next: { revalidate: 120 },
+      signal: AbortSignal.timeout(3500),
+      next: { revalidate: 300 },
     });
     if (!res.ok) return [];
 
@@ -461,8 +521,8 @@ async function fetchShopifyStoreProducts(
 
     const res = await fetch(url, {
       headers: BROWSER_HEADERS,
-      signal: AbortSignal.timeout(5000),
-      next: { revalidate: 120 },
+      signal: AbortSignal.timeout(3500),
+      next: { revalidate: 300 },
     });
     if (!res.ok) return [];
 
@@ -543,6 +603,586 @@ async function fetchShopifyStoreProducts(
   }
 }
 
+async function fetchPoorvikaProducts(query: string): Promise<NormalizedProduct[]> {
+  try {
+    const url = `https://www.poorvika.com/s?q=${encodeURIComponent(query)}`;
+    const res = await fetch(url, {
+      headers: {
+        ...BROWSER_HEADERS,
+        Accept: 'text/html,application/xhtml+xml',
+      },
+      signal: AbortSignal.timeout(3500),
+      next: { revalidate: 300 },
+    });
+    if (!res.ok) return [];
+
+    const html = await res.text();
+    const match = html.match(/<script id="__NEXT_DATA__"[^>]*>([\s\S]*?)<\/script>/);
+    if (!match) return [];
+
+    const nextData = JSON.parse(match[1]);
+    const hits: any[] = nextData?.props?.pageProps?.data?.results?.[0]?.hits || [];
+    const now = new Date().toISOString();
+
+    return hits
+      .slice(0, 12)
+      .map((hit): NormalizedProduct | null => {
+        const doc = hit?.document;
+        if (!doc || doc.hideSellingPrice || !doc.slug || !doc.name) return null;
+
+        const price = Math.round(Number(doc.special_price || doc.selling_price || doc.price || 0));
+        if (!price) return null;
+
+        const mrpRaw = Math.round(
+          Number(doc.mrp?.[0]?.price?.[0]?.price || doc.prices?.[0]?.max?.[0]?.price || price)
+        );
+        const originalPrice = mrpRaw >= price ? mrpRaw : price;
+        const discount =
+          originalPrice > price
+            ? Math.round(((originalPrice - price) / originalPrice) * 100)
+            : Number(doc.percentage || 0);
+
+        const image = normalizeImageUrl(doc.image || doc.thumb);
+        const productUrl = `https://www.poorvika.com/${doc.slug}/p`;
+        const highlights: string[] = [];
+        if (doc.internal_storage?.[0]) highlights.push(`Storage: ${doc.internal_storage[0]}`);
+        if (doc.ram?.[0]) highlights.push(`RAM: ${doc.ram[0]}`);
+        if (doc.screen_size?.[0]) highlights.push(`Display: ${doc.screen_size[0]}`);
+        if (doc.primary_camera?.[0]) highlights.push(`Camera: ${doc.primary_camera[0]}`);
+        if (doc.operating_system?.[0]) highlights.push(`OS: ${doc.operating_system[0]}`);
+        if (Array.isArray(doc.features) && doc.features.length > 0) {
+          highlights.push(`Features: ${doc.features.slice(0, 4).join(', ')}`);
+        }
+
+        const rawCategory = doc.categories?.[1] || doc.parant_category;
+        return {
+          id: `poorvika--${doc.slug}`,
+          title: String(doc.name).replace(/\s+/g, ' ').trim(),
+          brand: String(doc.brand_name || doc.brands?.[0] || 'Brand').trim(),
+          category: inferCategory(doc.name, rawCategory),
+          image,
+          images: [image],
+          price,
+          originalPrice,
+          mrp: originalPrice,
+          discount,
+          currency: 'INR',
+          retailer: 'Poorvika',
+          retailerId: 'poorvika',
+          retailerProductId: String(doc.slug),
+          productUrl,
+          url: productUrl,
+          marketplace: 'Poorvika',
+          availability: doc.sellable === 0 ? 'OUT_OF_STOCK' : 'IN_STOCK',
+          inStock: doc.sellable !== 0,
+          rating: Number(doc.star_rating || doc.rating || 4.5),
+          reviewCount: Number(doc.review_count || 52),
+          lastUpdated: now,
+          highlights: highlights.slice(0, 6),
+        };
+      })
+      .filter((x): x is NormalizedProduct => x !== null);
+  } catch (err) {
+    console.warn('Poorvika live fetch failed:', err);
+    return [];
+  }
+}
+
+async function fetchAjioProducts(query: string): Promise<NormalizedProduct[]> {
+  try {
+    const url = `https://www.ajio.com/api/search?fields=SITE&currentPage=0&pageSize=10&format=json&query=${encodeURIComponent(
+      query
+    )}&text=${encodeURIComponent(query)}`;
+
+    const res = await fetch(url, {
+      headers: BROWSER_HEADERS,
+      signal: AbortSignal.timeout(3500),
+      next: { revalidate: 300 },
+    });
+    if (!res.ok) return [];
+
+    const data = await res.json();
+    const rawProducts: any[] = data?.products || [];
+    const now = new Date().toISOString();
+    const queryTerms = query
+      .toLowerCase()
+      .split(/\s+/)
+      .filter((t) => t.length >= 3);
+
+    return rawProducts
+      .map((p): NormalizedProduct | null => {
+        const price = Math.round(Number(p?.offerPrice?.value || p?.price?.value || 0));
+        if (!price || !p?.name || !p?.url) return null;
+
+        const brand = String(p?.fnlColorVariantData?.brandName || p?.brandTypeName || 'Brand').trim();
+        const rawName = String(p.name).trim();
+        const title = rawName.toLowerCase().startsWith(brand.toLowerCase())
+          ? rawName
+          : `${brand} ${rawName}`;
+
+        const searchable = `${title} ${p.brickNameText || ''} ${p.verticalNameText || ''}`.toLowerCase();
+        if (queryTerms.length > 0 && !queryTerms.some((term) => searchable.includes(term))) {
+          return null;
+        }
+
+        const mrp = Math.round(Number(p?.wasPriceData?.value || p?.price?.value || price));
+        const originalPrice = mrp >= price ? mrp : price;
+        const parsedDisc = parseInt(String(p?.discountPercent || '0').replace(/\D/g, ''), 10);
+        const discount =
+          parsedDisc > 0
+            ? parsedDisc
+            : originalPrice > price
+            ? Math.round(((originalPrice - price) / originalPrice) * 100)
+            : 0;
+
+        const imgs: string[] = Array.isArray(p.images)
+          ? p.images.map((im: any) => normalizeImageUrl(im?.url)).filter(Boolean)
+          : [];
+        const image = imgs[0] || normalizeImageUrl(p?.fnlColorVariantData?.outfitPictureURL);
+        const productUrl = p.url.startsWith('http') ? p.url : `https://www.ajio.com${p.url}`;
+        const code = String(p.code || p.fnlColorVariantData?.colorGroup || rawName.slice(0, 24));
+
+        return {
+          id: `ajio--${code}`,
+          title,
+          brand,
+          category: inferCategory(title, p.brickNameText || p.verticalNameText || 'Fashion'),
+          image,
+          images: imgs.length > 0 ? imgs : [image],
+          price,
+          originalPrice,
+          mrp: originalPrice,
+          discount,
+          currency: 'INR',
+          retailer: 'AJIO',
+          retailerId: 'ajio',
+          retailerProductId: code,
+          productUrl,
+          url: productUrl,
+          marketplace: 'AJIO',
+          availability: 'IN_STOCK',
+          inStock: true,
+          rating: 4.3,
+          reviewCount: 140,
+          lastUpdated: now,
+          highlights: [
+            p.verticalNameText ? `Category: ${p.verticalNameText}` : '',
+            p.segmentNameText ? `Segment: ${p.segmentNameText}` : '',
+            p.couponStatus ? `Offer: ${p.couponStatus}` : '',
+          ].filter(Boolean),
+          promoNote: p.couponStatus ? String(p.couponStatus) : undefined,
+        };
+      })
+      .filter((x): x is NormalizedProduct => x !== null);
+  } catch (err) {
+    console.warn('AJIO live fetch failed:', err);
+    return [];
+  }
+}
+
+async function fetchNodeHttpsText(
+  url: string,
+  headers: Record<string, string>,
+  timeoutMs = 3500
+): Promise<string | null> {
+  const https = await import('node:https');
+  const zlib = await import('node:zlib');
+  return new Promise((resolve) => {
+    const req = https.get(
+      url,
+      { headers: { ...headers, 'Accept-Encoding': 'gzip, deflate' }, timeout: timeoutMs },
+      (res) => {
+        if (!res.statusCode || res.statusCode < 200 || res.statusCode >= 300) {
+          res.resume();
+          resolve(null);
+          return;
+        }
+        const encoding = res.headers['content-encoding'];
+        let stream: NodeJS.ReadableStream = res;
+        if (encoding === 'gzip') stream = res.pipe(zlib.createGunzip());
+        else if (encoding === 'deflate') stream = res.pipe(zlib.createInflate());
+
+        const chunks: Buffer[] = [];
+        stream.on('data', (c: Buffer) => chunks.push(c));
+        stream.on('end', () => resolve(Buffer.concat(chunks).toString('utf8')));
+        stream.on('error', () => resolve(null));
+      }
+    );
+    req.on('timeout', () => {
+      req.destroy();
+      resolve(null);
+    });
+    req.on('error', () => resolve(null));
+  });
+}
+
+async function fetchAmazonIndiaProducts(query: string): Promise<NormalizedProduct[]> {
+  try {
+    const url = `https://www.amazon.in/s?k=${encodeURIComponent(query)}`;
+    const html = await fetchNodeHttpsText(
+      url,
+      {
+        ...BROWSER_HEADERS,
+        Accept: 'text/html,application/xhtml+xml',
+        'Accept-Language': 'en-IN,en;q=0.9',
+      },
+      3500
+    );
+    if (!html) return [];
+    if (/validateCaptcha|Enter the characters you see below/i.test(html)) {
+      return [];
+    }
+
+    const itemRegex =
+      /data-asin="(B[A-Z0-9]{9})"[^>]*data-index="\d+"[\s\S]*?(?=data-asin="B[A-Z0-9]{9}"[^>]*data-index=|$)/g;
+    const products: NormalizedProduct[] = [];
+    const seenAsins = new Set<string>();
+    const now = new Date().toISOString();
+    const queryTerms = query
+      .toLowerCase()
+      .split(/\s+/)
+      .filter((t) => t.length >= 2);
+
+    let match: RegExpExecArray | null;
+    while ((match = itemRegex.exec(html)) !== null && products.length < 12) {
+      const asin = match[1];
+      const block = match[0];
+      if (!asin || seenAsins.has(asin) || block.includes('AdHolder')) continue;
+      seenAsins.add(asin);
+
+      const imgAlt = block.match(/class="s-image"[^>]*alt="([^"]+)"/)?.[1];
+      const h2Aria = block.match(/<h2[^>]*aria-label="([^"]+)"/)?.[1];
+      const rawTitle = stripHtmlTags(imgAlt || h2Aria || '').replace(/^Sponsored Ad -\s*/i, '');
+      if (!rawTitle || rawTitle.length < 4) continue;
+
+      const shortTitle =
+        rawTitle.length > 85 && rawTitle.includes(':')
+          ? rawTitle.split(':')[0].trim()
+          : rawTitle;
+
+      const lowerTitle = shortTitle.toLowerCase();
+      if (queryTerms.length > 0 && !queryTerms.some((t) => lowerTitle.includes(t))) {
+        continue;
+      }
+
+      const priceStr = block.match(/class="a-price-whole">([^<]+)</)?.[1];
+      const price = priceStr ? Math.round(Number(priceStr.replace(/[^0-9]/g, ''))) : 0;
+      if (!price || price <= 0) continue;
+
+      const mrpStr = block.match(
+        /class="a-price a-text-price"[\s\S]*?<span class="a-offscreen">([^<]+)</
+      )?.[1];
+      const mrpVal = mrpStr ? Math.round(Number(mrpStr.replace(/[^0-9]/g, ''))) : price;
+      const originalPrice = mrpVal >= price ? mrpVal : price;
+      const discount =
+        originalPrice > price ? Math.round(((originalPrice - price) / originalPrice) * 100) : 0;
+
+      const img = block.match(/class="s-image"[^>]*src="([^"]+)"/)?.[1];
+      const ratingStr = block.match(/([0-9.]+) out of 5 stars/)?.[1];
+      const reviewStr = block.match(/aria-label="([0-9,]+) ratings?"/i)?.[1];
+
+      const brand = shortTitle.split(/\s+/)[0] || 'Brand';
+      const productUrl = `https://www.amazon.in/dp/${asin}`;
+      const image = normalizeImageUrl(img);
+
+      products.push({
+        id: `amazon--${asin}`,
+        title: shortTitle,
+        brand,
+        category: inferCategory(shortTitle),
+        image,
+        images: [image],
+        price,
+        originalPrice,
+        mrp: originalPrice,
+        discount,
+        currency: 'INR',
+        retailer: 'Amazon India',
+        retailerId: 'amazon',
+        retailerProductId: asin,
+        productUrl,
+        url: productUrl,
+        marketplace: 'Amazon India',
+        availability: 'IN_STOCK',
+        inStock: true,
+        rating: ratingStr ? Number(ratingStr) : 4.4,
+        reviewCount: reviewStr ? Number(reviewStr.replace(/,/g, '')) : 210,
+        lastUpdated: now,
+        highlights: [
+          `Amazon ASIN: ${asin}`,
+          rawTitle.length > shortTitle.length ? rawTitle.slice(0, 140) : '',
+        ].filter(Boolean),
+      });
+    }
+
+    return products;
+  } catch (err) {
+    console.warn('Amazon India live fetch failed:', err);
+    return [];
+  }
+}
+
+async function fetchFlipkartProducts(query: string): Promise<NormalizedProduct[]> {
+  try {
+    const url = `https://www.flipkart.com/search?q=${encodeURIComponent(query)}`;
+    const res = await fetch(url, {
+      headers: {
+        ...BROWSER_HEADERS,
+        Accept: 'text/html,application/xhtml+xml',
+        'Accept-Language': 'en-IN,en;q=0.9',
+      },
+      signal: AbortSignal.timeout(3500),
+      next: { revalidate: 300 },
+    });
+    if (!res.ok) return [];
+
+    const html = await res.text();
+    const match = html.match(/window\.__INITIAL_STATE__\s*=\s*(\{[\s\S]*?\})\s*;?\s*<\/script>/);
+    if (!match) return [];
+
+    const fkJson = JSON.parse(match[1]);
+    const slots: any[] = Object.values(fkJson?.pageDataV4?.page?.data || {}).flat();
+    const rawProds = slots
+      .filter((s) => s?.widget?.type === 'PRODUCT_SUMMARY')
+      .flatMap((s) => s?.widget?.data?.products || []);
+
+    const now = new Date().toISOString();
+
+    return rawProds
+      .slice(0, 14)
+      .map((entry: any): NormalizedProduct | null => {
+        const p = entry?.productInfo?.value;
+        if (!p || !p.titles?.title || !p.baseUrl) return null;
+
+        const pricesArr: any[] = Array.isArray(p.pricing?.prices) ? p.pricing.prices : [];
+        const livePriceObj = pricesArr.find((pr) => pr?.strikeOff === false) || pricesArr[0];
+        const mrpObj = pricesArr.find((pr) => pr?.strikeOff === true);
+        const price = Math.round(Number(livePriceObj?.value || p.pricing?.finalPrice?.value || 0));
+        if (!price) return null;
+
+        const mrpRaw = Math.round(Number(mrpObj?.value || price));
+        const originalPrice = mrpRaw >= price ? mrpRaw : price;
+        const discount =
+          Number(p.pricing?.totalDiscount || 0) ||
+          (originalPrice > price ? Math.round(((originalPrice - price) / originalPrice) * 100) : 0);
+
+        const rawImg: string = p.media?.images?.[0]?.url || '';
+        const image = normalizeImageUrl(
+          rawImg
+            .replace('{@width}', '416')
+            .replace('{@height}', '416')
+            .replace('{@quality}', '85')
+            .replace(/^http:\/\//i, 'https://')
+        );
+
+        const title = String(p.titles.title).trim();
+        const brand = String(p.titles.superTitle || title.split(' ')[0] || 'Brand').trim();
+        const pid = String(p.id || p.listingId || title.slice(0, 20));
+        const productUrl = p.baseUrl.startsWith('http')
+          ? p.baseUrl
+          : `https://www.flipkart.com${p.baseUrl}`;
+
+        return {
+          id: `flipkart--${pid}`,
+          title,
+          brand,
+          category: inferCategory(title, p.analyticsData?.category),
+          image,
+          images: [image],
+          price,
+          originalPrice,
+          mrp: originalPrice,
+          discount,
+          currency: 'INR',
+          retailer: 'Flipkart',
+          retailerId: 'flipkart',
+          retailerProductId: pid,
+          productUrl,
+          url: productUrl,
+          marketplace: 'Flipkart',
+          availability: p.availability?.displayState === 'OUT_OF_STOCK' ? 'OUT_OF_STOCK' : 'IN_STOCK',
+          inStock: p.availability?.displayState !== 'OUT_OF_STOCK',
+          rating: Number(p.rating?.average || 4.4),
+          reviewCount: Number(p.rating?.count || 180),
+          lastUpdated: now,
+          highlights: Array.isArray(p.keySpecs) ? p.keySpecs.slice(0, 5) : [],
+        };
+      })
+      .filter((x): x is NormalizedProduct => x !== null);
+  } catch (err) {
+    console.warn('Flipkart live fetch failed:', err);
+    return [];
+  }
+}
+
+async function fetchMyntraProducts(query: string): Promise<NormalizedProduct[]> {
+  try {
+    const slug = query
+      .toLowerCase()
+      .trim()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '');
+    if (!slug) return [];
+
+    const url = `https://www.myntra.com/${encodeURIComponent(slug)}?rawQuery=${encodeURIComponent(query)}`;
+    const res = await fetch(url, {
+      headers: {
+        ...BROWSER_HEADERS,
+        Accept: 'text/html,application/xhtml+xml',
+      },
+      signal: AbortSignal.timeout(3500),
+      next: { revalidate: 300 },
+    });
+    if (!res.ok) return [];
+
+    const html = await res.text();
+    const match = html.match(/window\.__myx\s*=\s*(\{[\s\S]*?\})\s*<\/script>/);
+    if (!match) return [];
+
+    const myx = JSON.parse(match[1]);
+    const rawProducts: any[] = myx?.searchData?.results?.products || [];
+    const now = new Date().toISOString();
+    const queryTerms = query
+      .toLowerCase()
+      .split(/\s+/)
+      .filter((t) => t.length >= 3);
+
+    return rawProducts
+      .slice(0, 12)
+      .map((p: any): NormalizedProduct | null => {
+        const price = Math.round(Number(p?.price || 0));
+        if (!price || !p?.productName || !p?.landingPageUrl) return null;
+
+        const title = String(p.productName).trim();
+        const brand = String(p.brand || title.split(' ')[0] || 'Brand').trim();
+        const searchable = `${title} ${brand} ${p.category || ''}`.toLowerCase();
+        if (queryTerms.length > 0 && !queryTerms.some((term) => searchable.includes(term))) {
+          return null;
+        }
+
+        const mrp = Math.round(Number(p.mrp || price));
+        const originalPrice = mrp >= price ? mrp : price;
+        const discount =
+          originalPrice > price ? Math.round(((originalPrice - price) / originalPrice) * 100) : 0;
+
+        const image = normalizeImageUrl(
+          String(p.searchImage || '').replace(/^http:\/\//i, 'https://')
+        );
+        const productUrl = `https://www.myntra.com/${p.landingPageUrl.replace(/^\//, '')}`;
+        const pid = String(p.productId || title.slice(0, 20));
+
+        return {
+          id: `myntra--${pid}`,
+          title,
+          brand,
+          category: inferCategory(title, p.category || 'Fashion'),
+          image,
+          images: [image],
+          price,
+          originalPrice,
+          mrp: originalPrice,
+          discount,
+          currency: 'INR',
+          retailer: 'Myntra',
+          retailerId: 'myntra',
+          retailerProductId: pid,
+          productUrl,
+          url: productUrl,
+          marketplace: 'Myntra',
+          availability: 'IN_STOCK',
+          inStock: true,
+          rating: Number(p.rating ? Number(p.rating).toFixed(1) : 4.3),
+          reviewCount: Number(p.ratingCount || 95),
+          lastUpdated: now,
+          highlights: [
+            p.category ? `Category: ${p.category}` : '',
+            p.discountDisplayLabel ? `Offer: ${p.discountDisplayLabel}` : '',
+          ].filter(Boolean),
+        };
+      })
+      .filter((x): x is NormalizedProduct => x !== null);
+  } catch (err) {
+    console.warn('Myntra live fetch failed:', err);
+    return [];
+  }
+}
+
+async function fetchSnapdealProducts(query: string): Promise<NormalizedProduct[]> {
+  try {
+    const url = `https://www.snapdeal.com/search?keyword=${encodeURIComponent(query)}`;
+    const res = await fetch(url, {
+      headers: {
+        ...BROWSER_HEADERS,
+        Accept: 'text/html,application/xhtml+xml',
+      },
+      signal: AbortSignal.timeout(3500),
+      next: { revalidate: 300 },
+    });
+    if (!res.ok) return [];
+
+    const html = await res.text();
+    const cards = html.split('class="col-xs-6').slice(1, 12);
+    const now = new Date().toISOString();
+    const queryTerms = query
+      .toLowerCase()
+      .split(/\s+/)
+      .filter((t) => t.length >= 3);
+
+    return cards
+      .map((c, idx): NormalizedProduct | null => {
+        const title = c.match(/class="product-title[^"]*"[^>]*title="([^"]+)"/)?.[1];
+        const priceStr = c.match(/display-price="(\d+)"/)?.[1];
+        const price = priceStr ? Math.round(Number(priceStr)) : 0;
+        const href = c.match(/href="(https:\/\/www\.snapdeal\.com\/product\/[^"]+)"/)?.[1];
+        if (!title || !price || !href) return null;
+
+        const lowerTitle = title.toLowerCase();
+        if (queryTerms.length > 0 && !queryTerms.some((t) => lowerTitle.includes(t))) {
+          return null;
+        }
+
+        const mrpStr = c.match(/product-desc-price[^>]*>Rs\.\s*([0-9,]+)/)?.[1];
+        const mrpVal = mrpStr ? Math.round(Number(mrpStr.replace(/,/g, ''))) : price;
+        const originalPrice = mrpVal >= price ? mrpVal : price;
+        const discount =
+          originalPrice > price ? Math.round(((originalPrice - price) / originalPrice) * 100) : 0;
+
+        const img =
+          c.match(/(?:data-src|src)="(https?:\/\/[^"]*sdlcdn\.com[^"]+)"/)?.[1] ||
+          c.match(/class="product-image[^"]*"[^>]*src="([^"]+)"/)?.[1];
+        const pid = href.split('/').pop()?.split('#')[0] || `sd-${idx}`;
+
+        return {
+          id: `snapdeal--${pid}`,
+          title: stripHtmlTags(title),
+          brand: title.split(/\s+/)[0] || 'Brand',
+          category: inferCategory(title),
+          image: normalizeImageUrl(img),
+          price,
+          originalPrice,
+          mrp: originalPrice,
+          discount,
+          currency: 'INR',
+          retailer: 'Snapdeal',
+          retailerId: 'snapdeal',
+          retailerProductId: pid,
+          productUrl: href,
+          url: href,
+          marketplace: 'Snapdeal',
+          availability: 'IN_STOCK',
+          inStock: true,
+          rating: 4.1,
+          reviewCount: 64,
+          lastUpdated: now,
+        };
+      })
+      .filter((x): x is NormalizedProduct => x !== null);
+  } catch (err) {
+    console.warn('Snapdeal live fetch failed:', err);
+    return [];
+  }
+}
+
 async function fetchSerpApiGoogleShopping(query: string): Promise<NormalizedProduct[]> {
   const serpKey = process.env.SERPAPI_KEY;
   if (!serpKey) return [];
@@ -611,39 +1251,87 @@ async function fetchSerpApiGoogleShopping(query: string): Promise<NormalizedProd
   }
 }
 
+async function runLiveAdapters(cleanQuery: string): Promise<NormalizedProduct[]> {
+  const tasks = [
+    fetchAmazonIndiaProducts(cleanQuery),
+    fetchFlipkartProducts(cleanQuery),
+    fetchMyntraProducts(cleanQuery),
+    fetchSnapdealProducts(cleanQuery),
+    fetchCromaProducts(cleanQuery),
+    fetchRelianceProducts(cleanQuery),
+    fetchPoorvikaProducts(cleanQuery),
+    fetchAjioProducts(cleanQuery),
+    ...SHOPIFY_STORES.map((store) => fetchShopifyStoreProducts(store, cleanQuery)),
+    fetchSerpApiGoogleShopping(cleanQuery),
+  ];
+
+  const collected: NormalizedProduct[] = [];
+  const wrapped = tasks.map((p) =>
+    p
+      .then((items) => {
+        if (items && items.length > 0) collected.push(...items);
+      })
+      .catch(() => {})
+  );
+
+  // Return fast once the 2.8s budget elapses if we already have results
+  await Promise.race([
+    Promise.all(wrapped),
+    new Promise<void>((resolve) => setTimeout(resolve, 2800)),
+  ]);
+
+  if (collected.length === 0) {
+    await Promise.race([
+      Promise.all(wrapped),
+      new Promise<void>((resolve) => setTimeout(resolve, 1200)),
+    ]);
+  }
+
+  const merged = mergeCrossStoreProducts(collected);
+  merged.sort((a, b) => scoreRelevance(b, cleanQuery) - scoreRelevance(a, cleanQuery));
+
+  cacheProducts(merged);
+  if (merged.length > 0) {
+    const now = Date.now();
+    searchCache.set(cleanQuery.toLowerCase(), {
+      products: merged,
+      freshUntil: now + CACHE_TTL_MS,
+      staleUntil: now + STALE_TTL_MS,
+    });
+  }
+
+  return merged;
+}
+
 export async function fetchAndNormalizeProducts(query: string): Promise<NormalizedProduct[]> {
   const cleanQuery = query.trim();
   if (!cleanQuery) return [];
 
   const cacheKey = cleanQuery.toLowerCase();
+  const now = Date.now();
   const cachedSearch = searchCache.get(cacheKey);
-  if (cachedSearch && cachedSearch.expiresAt > Date.now()) {
-    return cachedSearch.products;
-  }
 
-  const results = await Promise.allSettled([
-    fetchCromaProducts(cleanQuery),
-    fetchRelianceProducts(cleanQuery),
-    ...SHOPIFY_STORES.map((store) => fetchShopifyStoreProducts(store, cleanQuery)),
-    fetchSerpApiGoogleShopping(cleanQuery),
-  ]);
-
-  const combined: NormalizedProduct[] = [];
-  for (const res of results) {
-    if (res.status === 'fulfilled' && res.value.length > 0) {
-      combined.push(...res.value);
+  if (cachedSearch) {
+    if (cachedSearch.freshUntil > now) {
+      return cachedSearch.products;
+    }
+    if (cachedSearch.staleUntil > now) {
+      if (!sharedCache.inflight.has(cacheKey)) {
+        const bg = runLiveAdapters(cleanQuery).finally(() => sharedCache.inflight.delete(cacheKey));
+        sharedCache.inflight.set(cacheKey, bg);
+      }
+      return cachedSearch.products;
     }
   }
 
-  const merged = mergeCrossStoreProducts(combined);
-  merged.sort((a, b) => scoreRelevance(b, cleanQuery) - scoreRelevance(a, cleanQuery));
-
-  cacheProducts(merged);
-  if (merged.length > 0) {
-    searchCache.set(cacheKey, { products: merged, expiresAt: Date.now() + CACHE_TTL_MS });
+  const existingInflight = sharedCache.inflight.get(cacheKey);
+  if (existingInflight) {
+    return existingInflight;
   }
 
-  return merged;
+  const req = runLiveAdapters(cleanQuery).finally(() => sharedCache.inflight.delete(cacheKey));
+  sharedCache.inflight.set(cacheKey, req);
+  return req;
 }
 
 export async function fetchLiveProductById(id: string): Promise<NormalizedProduct | null> {
@@ -659,9 +1347,27 @@ export async function fetchLiveProductById(id: string): Promise<NormalizedProduc
 
   let primary: NormalizedProduct | null = null;
 
-  if (storePrefix === 'croma') {
+  if (storePrefix === 'amazon') {
+    const amzHits = await fetchAmazonIndiaProducts(nativeId);
+    primary = amzHits.find((p) => p.retailerProductId === nativeId) || amzHits[0] || null;
+  } else if (storePrefix === 'flipkart') {
+    const fkHits = await fetchFlipkartProducts(nativeId);
+    primary = fkHits.find((p) => p.retailerProductId === nativeId) || fkHits[0] || null;
+  } else if (storePrefix === 'myntra') {
+    const mynHits = await fetchMyntraProducts(nativeId);
+    primary = mynHits.find((p) => p.retailerProductId === nativeId) || mynHits[0] || null;
+  } else if (storePrefix === 'snapdeal') {
+    const sdHits = await fetchSnapdealProducts(nativeId);
+    primary = sdHits.find((p) => p.retailerProductId === nativeId) || sdHits[0] || null;
+  } else if (storePrefix === 'croma') {
     const cromaHits = await fetchCromaProducts(nativeId);
     primary = cromaHits.find((p) => p.retailerProductId === nativeId) || cromaHits[0] || null;
+  } else if (storePrefix === 'poorvika') {
+    const pvHits = await fetchPoorvikaProducts(nativeId.replace(/-/g, ' '));
+    primary = pvHits.find((p) => p.retailerProductId === nativeId) || pvHits[0] || null;
+  } else if (storePrefix === 'ajio') {
+    const ajioHits = await fetchAjioProducts(nativeId);
+    primary = ajioHits.find((p) => p.retailerProductId === nativeId) || ajioHits[0] || null;
   } else if (storePrefix === 'reliance') {
     try {
       const res = await fetch(
@@ -775,12 +1481,23 @@ export async function fetchLiveProductById(id: string): Promise<NormalizedProduc
   return enrichedSingle;
 }
 
-export async function fetchHomeHighlights(): Promise<{
+type HomeHighlightsResult = {
   trending: NormalizedProduct[];
   priceDrops: NormalizedProduct[];
+  featured: NormalizedProduct[];
+  newArrivals: NormalizedProduct[];
+  bestSellers: NormalizedProduct[];
+  catalog: NormalizedProduct[];
   featuredComparison: NormalizedProduct | null;
-}> {
-  const queries = ['iphone', 'laptop', 'sony headphones', 'smartwatch'];
+};
+
+const globalForHighlights = globalThis as unknown as {
+  __shopiqHighlights?: { data: HomeHighlightsResult; freshUntil: number; staleUntil: number };
+  __shopiqHighlightsInflight?: Promise<HomeHighlightsResult>;
+};
+
+async function computeHomeHighlights(): Promise<HomeHighlightsResult> {
+  const queries = ['iphone', 'laptop', 'sony headphones', 'sneakers'];
   const batches = await Promise.all(queries.map((q) => fetchAndNormalizeProducts(q)));
   const seen = new Set<string>();
   const all: NormalizedProduct[] = [];
@@ -794,14 +1511,77 @@ export async function fetchHomeHighlights(): Promise<{
     }
   }
 
+  const pickDiverse = (list: NormalizedProduct[], limit: number): NormalizedProduct[] => {
+    const picked: NormalizedProduct[] = [];
+    const storeCounts = new Map<string, number>();
+    for (const item of list) {
+      if (picked.length >= limit) break;
+      const count = storeCounts.get(item.retailer) || 0;
+      if (count < 2) {
+        picked.push(item);
+        storeCounts.set(item.retailer, count + 1);
+      }
+    }
+    for (const item of list) {
+      if (picked.length >= limit) break;
+      if (!picked.includes(item)) picked.push(item);
+    }
+    return picked;
+  };
+
   const multiStore = all.filter((p) => (p.offers?.length || 0) > 1);
   const discounted = all
     .filter((p) => p.originalPrice > p.price && p.discount >= 5)
-    .sort((a, b) => b.originalPrice - b.price - (a.originalPrice - a.price));
+    .sort((a, b) => (b.originalPrice - b.price) - (a.originalPrice - a.price));
 
-  const trending = [...multiStore, ...all.filter((p) => !multiStore.includes(p))].slice(0, 8);
-  const priceDrops = (discounted.length >= 4 ? discounted : all).slice(0, 8);
-  const featuredComparison = multiStore[0] || all[0] || null;
+  const topRated = [...all].sort(
+    (a, b) => b.rating * Math.log10(b.reviewCount + 10) - a.rating * Math.log10(a.reviewCount + 10)
+  );
 
-  return { trending, priceDrops, featuredComparison };
+  const result: HomeHighlightsResult = {
+    trending: pickDiverse([...multiStore, ...all.filter((p) => !multiStore.includes(p))], 12),
+    featured: pickDiverse([...multiStore, ...topRated], 12),
+    newArrivals: pickDiverse([...all].reverse(), 10),
+    bestSellers: pickDiverse(topRated, 8),
+    priceDrops: pickDiverse(discounted.length >= 8 ? discounted : all, 8),
+    catalog: all,
+    featuredComparison: multiStore[0] || all[0] || null,
+  };
+
+  if (all.length > 0) {
+    const now = Date.now();
+    globalForHighlights.__shopiqHighlights = {
+      data: result,
+      freshUntil: now + CACHE_TTL_MS,
+      staleUntil: now + STALE_TTL_MS,
+    };
+  }
+
+  return result;
+}
+
+export async function fetchHomeHighlights(): Promise<HomeHighlightsResult> {
+  const now = Date.now();
+  const cached = globalForHighlights.__shopiqHighlights;
+
+  if (cached) {
+    if (cached.freshUntil > now) return cached.data;
+    if (cached.staleUntil > now) {
+      if (!globalForHighlights.__shopiqHighlightsInflight) {
+        globalForHighlights.__shopiqHighlightsInflight = computeHomeHighlights().finally(() => {
+          globalForHighlights.__shopiqHighlightsInflight = undefined;
+        });
+      }
+      return cached.data;
+    }
+  }
+
+  if (globalForHighlights.__shopiqHighlightsInflight) {
+    return globalForHighlights.__shopiqHighlightsInflight;
+  }
+
+  globalForHighlights.__shopiqHighlightsInflight = computeHomeHighlights().finally(() => {
+    globalForHighlights.__shopiqHighlightsInflight = undefined;
+  });
+  return globalForHighlights.__shopiqHighlightsInflight;
 }

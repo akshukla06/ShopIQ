@@ -14,9 +14,16 @@ export async function GET(
 
   const historyPoints = await getPriceHistory(id, product);
 
-  return NextResponse.json({
-    product,
-    priceHistory: historyPoints,
-  });
+  return NextResponse.json(
+    {
+      product,
+      priceHistory: historyPoints,
+    },
+    {
+      headers: {
+        'Cache-Control': 'public, s-maxage=300, stale-while-revalidate=600',
+      },
+    }
+  );
 }
 

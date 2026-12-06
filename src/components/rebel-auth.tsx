@@ -1,10 +1,21 @@
 'use client';
 
 import React, { useState } from 'react';
-import { motion } from 'framer-motion';
-import { User, Settings, Cloud, Loader2, ArrowRight, ShieldCheck, Check } from 'lucide-react';
+import {
+  Loader2,
+  ArrowRight,
+  ShieldCheck,
+  Sparkles,
+  TrendingDown,
+  Bell,
+  Store,
+  Mail,
+  Lock,
+  User as UserIcon,
+} from 'lucide-react';
 import { useAuth } from '@/context/auth-context';
 import { useToast } from '@/context/toast-context';
+import { ShopIQLogo } from '@/components/brand/ShopIQLogo';
 
 interface RebelAuthProps {
   initialMode?: 'signup' | 'signin' | 'forgot';
@@ -13,9 +24,8 @@ interface RebelAuthProps {
 }
 
 export function RebelAuth({
-  initialMode = 'signup',
+  initialMode = 'signin',
   onSuccess,
-  isModal = false,
 }: RebelAuthProps) {
   const [isSignUp, setIsSignUp] = useState(initialMode === 'signup');
   const [isForgotPassword, setIsForgotPassword] = useState(initialMode === 'forgot');
@@ -57,7 +67,7 @@ export function RebelAuth({
 
     if (isForgotPassword) {
       if (!email) {
-        setErrorMessage('Please enter your email to receive a password reset key.');
+        setErrorMessage('Please enter your email to receive a password reset link.');
         return;
       }
 
@@ -65,7 +75,7 @@ export function RebelAuth({
         setSubmitting(true);
         await resetPassword(email);
         showToast({
-          title: 'Password Reset Email Sent! 📬',
+          title: 'Password Reset Email Sent',
           description: `Recovery instructions dispatched to ${email}`,
           type: 'info',
         });
@@ -80,7 +90,7 @@ export function RebelAuth({
     }
 
     if (!email || !password) {
-      setErrorMessage('Please fill in all required credentials.');
+      setErrorMessage('Please fill in your email and password.');
       return;
     }
 
@@ -94,14 +104,14 @@ export function RebelAuth({
       if (isSignUp) {
         await signUpWithEmail(email, password, name || email.split('@')[0]);
         showToast({
-          title: 'Welcome to the Movement, Rebel! ⚡',
-          description: `Account activated for ${email}. Live price tracking and drop alerts unlocked.`,
+          title: 'Welcome to ShopIQ!',
+          description: `Account created for ${email}. Watchlists and drop alerts unlocked.`,
           type: 'success',
         });
       } else {
         await signInWithEmail(email, password);
         showToast({
-          title: 'Welcome Back, Rebel! 🚀',
+          title: 'Welcome Back!',
           description: `Signed in as ${email}. Your watchlists and deal alerts are active.`,
           type: 'success',
         });
@@ -120,8 +130,8 @@ export function RebelAuth({
     try {
       await signInWithGoogle();
       showToast({
-        title: 'Authenticated with Google! ⚡',
-        description: 'Your Rebel price radar and deal trackers are ready.',
+        title: 'Signed in with Google!',
+        description: 'Your ShopIQ watchlist and deal alerts are ready.',
         type: 'success',
       });
       onSuccess?.();
@@ -135,282 +145,281 @@ export function RebelAuth({
   };
 
   return (
-    <div className="w-full rebel-parchment rounded-3xl overflow-hidden shadow-[0_25px_60px_-15px_rgba(40,20,10,0.65)] border-2 border-[#D8C7B4] flex flex-col md:flex-row relative">
-      {/* ========================================================= */}
-      {/* LEFT VERTICAL FROSTED CYBER STRIP                          */}
-      {/* ========================================================= */}
-      <div className="rebel-frosted-strip flex flex-row md:flex-col justify-between items-center py-5 px-4 md:py-9 md:px-5 shrink-0 border-b md:border-b-0 border-[#38BDF8]/30 w-full md:w-[130px] lg:w-[145px]">
-        {/* Top Header Pill */}
-        <div className="flex flex-col items-center">
-          <span className="text-[11px] font-black tracking-widest text-[#0284C7] bg-white/50 backdrop-blur-sm px-3 py-1 rounded-md border border-[#38BDF8]/50 shadow-[0_0_12px_rgba(56,189,248,0.35)] uppercase text-center select-none font-sans">
-            FIREBASE AUTH
-          </span>
-        </div>
-
-        {/* Stacked Circular Badges */}
-        <div className="flex flex-row md:flex-col items-center gap-4 my-3 md:my-6">
-          {/* 1. Avatar Icon Badge */}
-          <div
-            className="w-12 h-12 rounded-full bg-[#E07A5F] border-2 border-white/70 shadow-[0_3px_12px_rgba(224,122,95,0.45)] flex items-center justify-center transition-transform hover:scale-105"
-            title="Rebel Profile"
-          >
-            <User className="w-6 h-6 text-[#341C11]" strokeWidth={2.4} />
+    <div className="shopiq-card w-full overflow-hidden flex flex-col md:flex-row">
+      {/* Left Showcase */}
+      <div className="md:w-[40%] p-8 bg-gradient-to-br from-[#3A1063] via-[#6E1D86] to-[#B81D78] text-white flex flex-col justify-between">
+        <div className="space-y-6">
+          <div className="inline-flex items-center px-3.5 py-2 rounded-2xl bg-white shadow-sm">
+            <ShopIQLogo size="sm" />
           </div>
 
-          {/* 2. Settings Cog Badge */}
-          <div
-            className="w-12 h-12 rounded-full bg-[#C86646] border border-white/50 shadow-[0_3px_12px_rgba(200,102,70,0.35)] flex items-center justify-center relative transition-transform hover:scale-105"
-            title="Configured Engine"
-          >
-            <Settings className="w-5 h-5 text-[#F8F3EA]" strokeWidth={2.2} />
-            <span className="absolute w-1.5 h-1.5 rounded-full bg-[#38BDF8] shadow-[0_0_6px_#38BDF8]" />
-          </div>
-
-          {/* 3. Cloud Icon Badge */}
-          <div
-            className="w-12 h-12 rounded-full bg-[#38BDF8]/25 border-1.5 border-[#38BDF8]/80 shadow-[0_0_15px_rgba(56,189,248,0.6)] flex items-center justify-center transition-transform hover:scale-105"
-            title="Cloud Sync"
-          >
-            <Cloud className="w-6 h-6 text-[#0284C7]" strokeWidth={2.3} />
+          <div className="space-y-2 pt-2">
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 border border-white/25 text-xs font-semibold">
+              <Sparkles className="w-3.5 h-3.5" strokeWidth={1.75} />
+              <span>Smart Shopping Account</span>
+            </div>
+            <h2 className="font-heading text-2xl sm:text-3xl font-bold text-white leading-tight">
+              Never overpay online again.
+            </h2>
+            <p className="text-sm text-white/90 leading-relaxed prose-copy">
+              Save products to your watchlist, compare live multi-store prices, and get notified on genuine drops.
+            </p>
           </div>
         </div>
 
-        {/* Bottom Rotated Vertical Text */}
-        <div className="hidden md:flex items-center justify-center py-2">
-          <span className="rebel-vertical-text text-[10px] font-black uppercase text-[#C86646] tracking-[0.28em] select-none opacity-85">
-            FIREBASE AUTH // THE UNVEILED
-          </span>
-        </div>
-
-        {/* Mobile horizontal mini indicator */}
-        <div className="md:hidden text-[10px] font-bold text-[#C86646] tracking-wider uppercase">
-          // SECURED
+        <div className="space-y-3 pt-8">
+          <div className="flex items-center gap-3 text-xs font-medium">
+            <div className="w-8 h-8 rounded-lg bg-white/15 flex items-center justify-center shrink-0">
+              <Store className="w-4 h-4" strokeWidth={1.75} />
+            </div>
+            <span>17+ live Indian retail &amp; global URL scans</span>
+          </div>
+          <div className="flex items-center gap-3 text-xs font-medium">
+            <div className="w-8 h-8 rounded-lg bg-white/15 flex items-center justify-center shrink-0">
+              <TrendingDown className="w-4 h-4" strokeWidth={1.75} />
+            </div>
+            <span>Real-time cross-store lowest price finder</span>
+          </div>
+          <div className="flex items-center gap-3 text-xs font-medium">
+            <div className="w-8 h-8 rounded-lg bg-white/15 flex items-center justify-center shrink-0">
+              <Bell className="w-4 h-4" strokeWidth={1.75} />
+            </div>
+            <span>Instant target price drop alerts</span>
+          </div>
         </div>
       </div>
 
-      {/* ========================================================= */}
-      {/* MAIN REBEL WORKSPACE CANVAS                                */}
-      {/* ========================================================= */}
-      <div className="flex-1 p-6 sm:p-9 md:p-11 flex flex-col justify-between relative">
+      {/* Right Form */}
+      <div className="flex-1 p-6 sm:p-8 md:p-10 flex flex-col justify-between bg-[var(--bg-surface)]">
         <div>
-          {/* Headline */}
+          {!isForgotPassword && (
+            <div className="inline-flex p-1 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] mb-6">
+              <button
+                type="button"
+                onClick={() => {
+                  setIsSignUp(false);
+                  setErrorMessage(null);
+                }}
+                className={`min-h-[40px] px-4 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+                  !isSignUp
+                    ? 'bg-[var(--color-primary)] text-[var(--text-on-primary)] shadow-sm'
+                    : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                }`}
+              >
+                Sign In
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setIsSignUp(true);
+                  setErrorMessage(null);
+                }}
+                className={`min-h-[40px] px-4 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+                  isSignUp
+                    ? 'bg-[var(--color-primary)] text-[var(--text-on-primary)] shadow-sm'
+                    : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                }`}
+              >
+                Create Account
+              </button>
+            </div>
+          )}
+
           <div className="mb-6">
-            <h1 className="font-rebel text-3xl sm:text-4xl md:text-[46px] font-black text-[#311A0F] tracking-wide uppercase leading-none drop-shadow-sm">
+            <h1 className="font-heading text-2xl sm:text-3xl font-bold text-[var(--text-primary)]">
               {isForgotPassword
-                ? 'RESTORE ACCESS, REBEL!'
+                ? 'Reset your password'
                 : isSignUp
-                ? 'JOIN US, REBEL!'
-                : 'WELCOME BACK, REBEL!'}
+                ? 'Create your ShopIQ account'
+                : 'Welcome back to ShopIQ'}
             </h1>
-            <p className="text-xs sm:text-sm text-[#6E4F3E] font-medium mt-2.5 max-w-lg leading-relaxed">
+            <p className="text-sm text-[var(--text-muted)] mt-1.5 prose-copy">
               {isForgotPassword
-                ? 'Enter your registered email below to receive a secure recovery key.'
+                ? 'Enter your email address and we will send a recovery link.'
                 : isSignUp
-                ? 'Track lowest prices, predict drops, and save thousands across 14+ Indian retailers.'
-                : 'Authenticate to access your synchronized watchlists, custom alerts and real-time deal feeds.'}
+                ? 'Sync your watchlist, saved comparisons, and price drop alerts.'
+                : 'Sign in to access your watchlist, saved comparisons, and alerts.'}
             </p>
           </div>
 
-          {/* Error Banner */}
           {errorMessage && (
-            <motion.div
-              initial={{ opacity: 0, y: -6 }}
-              animate={{ opacity: 1, y: 0 }}
-              className="mb-5 p-3.5 rounded-xl bg-[#DE6B48]/15 border-1.5 border-[#DE6B48]/50 text-xs font-semibold text-[#8B2312] flex items-center gap-2.5 shadow-sm"
+            <div
+              className="mb-5 p-3.5 rounded-xl bg-[var(--color-error-soft)] border border-[var(--color-error)]/30 text-xs font-semibold text-[var(--color-error)] flex items-center gap-2.5 animate-fade-in"
             >
-              <span className="w-2 h-2 rounded-full bg-[#DE6B48] shrink-0 animate-ping" />
+              <span className="w-2 h-2 rounded-full bg-[var(--color-error)] shrink-0" />
               <span>{errorMessage}</span>
-            </motion.div>
+            </div>
           )}
 
-          {/* ======================================================= */}
-          {/* THE STEPPED DARK ESPRESSO FORM BLOCK                    */}
-          {/* ======================================================= */}
-          <div className="relative">
-            {/* The layered dark brown geometric container */}
-            <div
-              className="relative bg-[#341C11] rounded-2xl p-5 sm:p-7 shadow-[0_14px_36px_rgba(52,28,17,0.38)] border border-[#4A291A]"
-              style={{
-                // Stepped geometric contour on wide screens matching the mockup
-                clipPath: 'polygon(0 0, 100% 0, 100% 36%, 95% 36%, 95% 100%, 0 100%)',
-              }}
-            >
-              <form onSubmit={handleSubmit} className="space-y-4">
-                {/* Full Name (Sign Up only) */}
-                {isSignUp && !isForgotPassword && (
-                  <div>
-                    <label className="block text-xs font-semibold text-[#F5ECE0] tracking-wider uppercase mb-1.5 font-sans">
-                      Rebel Handle / Full Name
-                    </label>
-                    <input
-                      type="text"
-                      value={name}
-                      onChange={(e) => setName(e.target.value)}
-                      placeholder="e.g. Neo Hunter"
-                      className="rebel-input-field w-full px-4 py-2.5 rounded-lg text-sm placeholder-[#F5ECE0]/40 font-medium"
-                    />
-                  </div>
-                )}
-
-                {/* Email Input */}
-                <div>
-                  <label className="block text-xs font-semibold text-[#F5ECE0] tracking-wider uppercase mb-1.5 font-sans">
-                    Email
-                  </label>
+          <form onSubmit={handleSubmit} className="space-y-4">
+            {isSignUp && !isForgotPassword && (
+              <div>
+                <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1.5">
+                  Full Name
+                </label>
+                <div className="relative">
+                  <UserIcon className="w-4 h-4 text-[var(--text-muted)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" strokeWidth={1.75} />
                   <input
-                    type="email"
-                    required
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder="rebel@shopiq.in"
-                    className="rebel-input-field w-full px-4 py-2.5 rounded-lg text-sm placeholder-[#F5ECE0]/40 font-medium"
+                    type="text"
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    placeholder="Akhil Shukla"
+                    className="input-field pl-11"
                   />
                 </div>
+              </div>
+            )}
 
-                {/* Password Input */}
-                {!isForgotPassword && (
-                  <div>
-                    <div className="flex items-center justify-between mb-1.5">
-                      <label className="block text-xs font-semibold text-[#F5ECE0] tracking-wider uppercase font-sans">
-                        Password
-                      </label>
-                      {!isSignUp && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setIsForgotPassword(true);
-                            setErrorMessage(null);
-                          }}
-                          className="text-[11px] font-medium text-[#38BDF8] hover:text-[#7DD3FC] underline underline-offset-2 transition-colors cursor-pointer"
-                        >
-                          Forgot Password?
-                        </button>
-                      )}
-                    </div>
-                    <input
-                      type="password"
-                      required
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                      placeholder="••••••••"
-                      className="rebel-input-field w-full px-4 py-2.5 rounded-lg text-sm placeholder-[#F5ECE0]/40 font-medium tracking-widest"
-                    />
-                  </div>
-                )}
-
-                {/* Create Password (Confirm Password in Sign Up) */}
-                {isSignUp && !isForgotPassword && (
-                  <div>
-                    <label className="block text-xs font-semibold text-[#F5ECE0] tracking-wider uppercase mb-1.5 font-sans">
-                      Create Password
-                    </label>
-                    <input
-                      type="password"
-                      required
-                      value={confirmPassword}
-                      onChange={(e) => setConfirmPassword(e.target.value)}
-                      placeholder="••••••••"
-                      className="rebel-input-field w-full px-4 py-2.5 rounded-lg text-sm placeholder-[#F5ECE0]/40 font-medium tracking-widest"
-                    />
-                  </div>
-                )}
-
-                {/* Action Button: EXECUTE SIGNUP / EXECUTE SIGN IN */}
-                <div className="pt-2">
-                  <button
-                    type="submit"
-                    disabled={submitting}
-                    className="rebel-btn-execute w-full py-3 sm:py-3.5 px-6 rounded-xl text-base sm:text-lg flex items-center justify-center gap-3 cursor-pointer disabled:opacity-60"
-                  >
-                    {submitting ? (
-                      <>
-                        <Loader2 className="w-5 h-5 animate-spin text-white" />
-                        <span>AUTHENTICATING...</span>
-                      </>
-                    ) : (
-                      <>
-                        <span>
-                          {isForgotPassword
-                            ? 'EXECUTE RECOVERY'
-                            : isSignUp
-                            ? 'EXECUTE SIGNUP'
-                            : 'EXECUTE SIGN IN'}
-                        </span>
-                        <ArrowRight className="w-5 h-5 text-white" strokeWidth={2.6} />
-                      </>
-                    )}
-                  </button>
-                </div>
-              </form>
+            <div>
+              <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1.5">
+                Email Address
+              </label>
+              <div className="relative">
+                <Mail className="w-4 h-4 text-[var(--text-muted)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" strokeWidth={1.75} />
+                <input
+                  type="email"
+                  required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="you@example.com"
+                  className="input-field pl-11"
+                />
+              </div>
             </div>
-          </div>
 
-          {/* Google Sign In & Fast Options */}
+            {!isForgotPassword && (
+              <div>
+                <div className="flex items-center justify-between mb-1.5">
+                  <label className="block text-xs font-semibold text-[var(--text-secondary)]">
+                    Password
+                  </label>
+                  {!isSignUp && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setIsForgotPassword(true);
+                        setErrorMessage(null);
+                      }}
+                      className="text-xs font-semibold text-[var(--color-primary)] hover:underline cursor-pointer"
+                    >
+                      Forgot Password?
+                    </button>
+                  )}
+                </div>
+                <div className="relative">
+                  <Lock className="w-4 h-4 text-[var(--text-muted)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" strokeWidth={1.75} />
+                  <input
+                    type="password"
+                    required
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder="••••••••"
+                    className="input-field pl-11"
+                  />
+                </div>
+              </div>
+            )}
+
+            {isSignUp && !isForgotPassword && (
+              <div>
+                <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1.5">
+                  Confirm Password
+                </label>
+                <div className="relative">
+                  <Lock className="w-4 h-4 text-[var(--text-muted)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" strokeWidth={1.75} />
+                  <input
+                    type="password"
+                    required
+                    value={confirmPassword}
+                    onChange={(e) => setConfirmPassword(e.target.value)}
+                    placeholder="••••••••"
+                    className="input-field pl-11"
+                  />
+                </div>
+              </div>
+            )}
+
+            <button type="submit" disabled={submitting} className="btn-primary w-full mt-2">
+              {submitting ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin" strokeWidth={1.75} />
+                  <span>Please wait...</span>
+                </>
+              ) : (
+                <>
+                  <span>
+                    {isForgotPassword
+                      ? 'Send Recovery Link'
+                      : isSignUp
+                      ? 'Create Account'
+                      : 'Sign In to ShopIQ'}
+                  </span>
+                  <ArrowRight className="w-4 h-4" strokeWidth={1.75} />
+                </>
+              )}
+            </button>
+          </form>
+
           {!isForgotPassword && (
-            <div className="mt-4 pt-3 flex flex-col sm:flex-row items-center gap-3">
+            <>
+              <div className="relative my-5">
+                <div className="absolute inset-0 flex items-center">
+                  <div className="w-full border-t border-[var(--border-subtle)]" />
+                </div>
+                <div className="relative flex justify-center text-xs uppercase font-semibold">
+                  <span className="bg-[var(--bg-surface)] px-3 text-[var(--text-muted)]">
+                    or continue with
+                  </span>
+                </div>
+              </div>
+
               <button
                 type="button"
                 disabled={submitting}
                 onClick={handleGoogleSignIn}
-                className="w-full sm:flex-1 py-2.5 px-4 bg-[#341C11]/90 hover:bg-[#2A150D] text-[#F5ECE0] border border-[#D5C2AD]/70 rounded-xl text-xs font-bold tracking-wider flex items-center justify-center gap-2.5 transition-all shadow-sm hover:border-[#38BDF8]/60 hover:shadow-[0_0_12px_rgba(56,189,248,0.25)] active:scale-[0.99] disabled:opacity-50 cursor-pointer"
+                className="btn-secondary w-full text-sm"
               >
                 <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24">
                   <path
-                    fill="#EA4335"
-                    d="M12 5c1.6 0 3 .6 4.1 1.6l3.1-3.1C17.3 1.7 14.8 1 12 1 7.5 1 3.7 3.6 1.9 7.3l3.7 2.9C6.5 7.1 9 5 12 5z"
-                  />
-                  <path
-                    fill="#4285F4"
-                    d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5c-.3 1.5-1.1 2.8-2.4 3.7l3.7 2.9c2.2-2 3.7-5 3.7-8.8z"
-                  />
-                  <path
-                    fill="#FBBC05"
-                    d="M5.6 14.8c-.2-.7-.4-1.5-.4-2.3s.2-1.6.4-2.3L1.9 7.3C.7 9.7 0 10.8 0 12s.7 2.3 1.9 4.7l3.7-2.9z"
-                  />
-                  <path
-                    fill="#34A853"
-                    d="M12 23c3.2 0 6-1.1 8-3l-3.7-2.9c-1.1.7-2.5 1.2-4.3 1.2-3 0-5.5-2.1-6.4-5.2L1.9 16C3.7 19.7 7.5 23 12 23z"
+                    fill="currentColor"
+                    d="M21.35 11.1h-9.17v2.73h6.51c-.33 3.81-3.5 5.44-6.5 5.44C8.36 19.27 5 16.25 5 12c0-4.1 3.2-7.27 7.2-7.27 3.09 0 4.9 1.97 4.9 1.97L19 4.72S16.56 2 12.1 2C6.42 2 2.03 6.8 2.03 12c0 5.05 4.13 10 10.22 10 5.35 0 9.25-3.67 9.25-9.09 0-1.15-.15-1.81-.15-1.81z"
                   />
                 </svg>
-                <span className="uppercase">Continue with Google</span>
+                <span>Continue with Google</span>
               </button>
-
-              <div className="flex items-center gap-1.5 text-[11px] text-[#6E4F3E] font-semibold">
-                <ShieldCheck className="w-4 h-4 text-[#0284C7]" />
-                <span>Firebase OAuth Secured</span>
-              </div>
-            </div>
+            </>
           )}
         </div>
 
-        {/* Mode Toggle Footer */}
-        <div className="mt-6 pt-4 border-t border-[#D5C2AD]/70 flex flex-wrap items-center justify-between text-xs text-[#6E4F3E] font-medium">
+        <div className="mt-6 pt-4 border-t border-[var(--border-subtle)] flex items-center justify-between text-xs text-[var(--text-muted)]">
           {isForgotPassword ? (
             <button
+              type="button"
               onClick={() => {
                 setIsForgotPassword(false);
                 setErrorMessage(null);
               }}
-              className="text-[#DF7149] hover:text-[#C86646] font-bold inline-flex items-center gap-1.5 uppercase tracking-wider cursor-pointer"
+              className="text-[var(--color-primary)] hover:underline font-semibold cursor-pointer"
             >
               ← Back to Sign In
             </button>
           ) : (
-            <>
-              <span>
-                {isSignUp ? 'Already one of us?' : 'Not in the collective yet?'}
-              </span>
-              <button
-                onClick={() => {
-                  setIsSignUp(!isSignUp);
-                  setErrorMessage(null);
-                }}
-                className="text-[#DF7149] hover:text-[#C86646] font-extrabold uppercase tracking-wider underline underline-offset-4 ml-1 transition-colors cursor-pointer"
-              >
-                {isSignUp ? 'Sign In Instead' : 'Join Us, Rebel!'}
-              </button>
-            </>
+            <div className="flex items-center gap-1.5">
+              <ShieldCheck className="w-4 h-4 text-[var(--color-success)]" strokeWidth={1.75} />
+              <span>Secured by Firebase Auth</span>
+            </div>
           )}
+          <button
+            type="button"
+            onClick={() => {
+              setIsForgotPassword(false);
+              setIsSignUp(!isSignUp);
+              setErrorMessage(null);
+            }}
+            className="text-[var(--color-primary)] hover:underline font-semibold cursor-pointer"
+          >
+            {isSignUp ? 'Already have an account? Sign In' : 'New here? Create Account'}
+          </button>
         </div>
       </div>
     </div>

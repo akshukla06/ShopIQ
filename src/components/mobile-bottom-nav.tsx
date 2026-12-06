@@ -22,7 +22,7 @@ export function MobileBottomNav({ onOpenAuth }: MobileBottomNavProps) {
   ];
 
   return (
-    <div className="md:hidden fixed bottom-0 left-0 right-0 z-[90] bg-[#F8F3EA]/95 backdrop-blur-xl border-t border-[#E5D9CC] px-2 py-1.5 flex items-center justify-around shadow-2xl">
+    <div className="md:hidden fixed bottom-0 left-0 right-0 z-[90] bg-[var(--bg-glass)] backdrop-blur-md border-t border-[var(--border-subtle)] px-2 py-1.5 flex items-center justify-around">
       {items.map((item) => {
         const Icon = item.icon;
         const isActive = pathname === item.href;
@@ -30,11 +30,13 @@ export function MobileBottomNav({ onOpenAuth }: MobileBottomNavProps) {
           <Link
             key={item.name}
             href={item.href}
-            className={`flex flex-col items-center gap-0.5 py-1 px-3 rounded-xl text-[10px] font-semibold transition-all ${
-              isActive ? 'text-[#DF7149] font-bold' : 'text-[#7C6354] hover:text-[#4B382D]'
+            className={`min-h-[44px] flex flex-col items-center justify-center gap-0.5 px-3 rounded-xl text-[11px] font-medium transition-colors ${
+              isActive
+                ? 'text-[var(--color-primary)] font-semibold'
+                : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
             }`}
           >
-            <Icon className={`w-5 h-5 ${isActive ? 'text-[#DF7149] scale-110' : ''}`} />
+            <Icon className="w-5 h-5" strokeWidth={1.75} />
             <span>{item.name}</span>
           </Link>
         );
@@ -42,15 +44,15 @@ export function MobileBottomNav({ onOpenAuth }: MobileBottomNavProps) {
 
       <button
         onClick={onOpenAuth}
-        className="flex flex-col items-center gap-0.5 py-1 px-3 rounded-xl text-[10px] font-semibold text-[#7C6354] hover:text-[#4B382D] cursor-pointer"
+        className="min-h-[44px] flex flex-col items-center justify-center gap-0.5 px-3 rounded-xl text-[11px] font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
       >
         <div className="relative">
-          <User className="w-5 h-5" />
+          <User className="w-5 h-5" strokeWidth={1.75} />
           {user && (
-            <span className="absolute -top-1 -right-1 w-2 h-2 rounded-full bg-[#38BDF8] shadow-[0_0_6px_#38BDF8]" />
+            <span className="absolute -top-1 -right-1 w-2 h-2 rounded-full bg-[var(--color-success)]" />
           )}
         </div>
-        <span>{user ? 'Rebel' : 'Sign In'}</span>
+        <span>{user ? 'Account' : 'Sign In'}</span>
       </button>
     </div>
   );

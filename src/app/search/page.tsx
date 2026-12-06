@@ -1,23 +1,30 @@
 'use client';
 
-import React, { useState, useEffect, Suspense } from 'react';
+import React, { useState, useEffect, useMemo, Suspense } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
-import { Navbar } from '@/components/layout/Navbar';
-import { Footer } from '@/components/layout/Footer';
+import { SiteLayout } from '@/components/layout/SiteLayout';
 import { ProductCard } from '@/components/product-card';
+import { Breadcrumbs } from '@/components/shop/Breadcrumbs';
+import { PageMasthead } from '@/components/shop/PageMasthead';
+import { ProductSkeletonGrid } from '@/components/shop/ProductSkeletonGrid';
+import { TrendingNowStrip } from '@/components/shop/TrendingNowStrip';
+import {
+  ProductFilterSidebar,
+  PriceRangeOption,
+  matchesPriceRange,
+} from '@/components/shop/ProductFilterSidebar';
 import { NormalizedProduct } from '@/lib/api/ecommerce-client';
+import { fetchProductsCached } from '@/lib/api/client-search-cache';
 import {
   Search,
   SlidersHorizontal,
-  Filter,
   Grid,
   List,
   PackageX,
   X,
   ChevronDown,
-  RefreshCw
+  RefreshCw,
 } from 'lucide-react';
-
 
 function SearchResultsContent() {
   const searchParams = useSearchParams();
@@ -28,42 +35,54 @@ function SearchResultsContent() {
 
   const [inputQuery, setInputQuery] = useState(queryParam);
   const [activeCategory, setActiveCategory] = useState(categoryParam);
-  const [viewMode, setViewMode] = useState<'list' | 'grid'>('list');
+  const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
   const [products, setProducts] = useState<NormalizedProduct[]>([]);
   const [loading, setLoading] = useState(true);
   const [sortBy, setSortBy] = useState<'relevance' | 'price-asc' | 'price-desc' | 'rating'>('relevance');
+  const [visibleCount, setVisibleCount] = useState(12);
 
-  // Filter drawer state
+  // Filter state
   const [isFilterOpen, setIsFilterOpen] = useState(false);
   const [selectedBrand, setSelectedBrand] = useState('All');
+  const [selectedPriceRange, setSelectedPriceRange] = useState<PriceRangeOption['id']>('all');
   const [selectedRating, setSelectedRating] = useState<number>(0);
 
   const categories = ['All', 'Mobiles', 'Laptops', 'Audio', 'Wearables', 'Gaming', 'TVs', 'Cameras', 'Appliances', 'Fashion'];
-  const brands = ['All', ...Array.from(new Set(products.map((p) => p.brand).filter(Boolean))).slice(0, 10)];
+  const brands = useMemo(
+    () => ['All', ...Array.from(new Set(products.map((p) => p.brand).filter(Boolean))).slice(0, 12)],
+    [products]
+  );
 
   useEffect(() => {
     setInputQuery(queryParam);
     setSelectedBrand('All');
+    setSelectedPriceRange('all');
+    setVisibleCount(12);
     setLoading(true);
+    let active = true;
 
-    const fetchSearchData = async () => {
-      try {
-        const res = await fetch(`/api/products/search?q=${encodeURIComponent(queryParam)}`);
-        if (res.ok) {
-          const data = await res.json();
-          setProducts(data.products || []);
-        } else {
-          setProducts([]);
-        }
-      } catch {
-        setProducts([]);
-      } finally {
-        setLoading(false);
-      }
+    fetchProductsCached(queryParam)
+      .then((list) => {
+        if (active) setProducts(list);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+
+    return () => {
+      active = false;
     };
-
-    fetchSearchData();
   }, [queryParam]);
+
+  // Debounce live typing search (450ms)
+  useEffect(() => {
+    const trimmed = inputQuery.trim();
+    if (!trimmed || trimmed.toLowerCase() === queryParam.toLowerCase()) return;
+    const t = setTimeout(() => {
+      router.replace(`/search?q=${encodeURIComponent(trimmed)}`);
+    }, 450);
+    return () => clearTimeout(t);
+  }, [inputQuery, queryParam, router]);
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -77,7 +96,9 @@ function SearchResultsContent() {
     if (activeCategory !== 'All' && (p.category || '').toLowerCase() !== activeCategory.toLowerCase()) {
       return false;
     }
-
+    if (!matchesPriceRange(p.price, selectedPriceRange)) {
+      return false;
+    }
     if (selectedBrand !== 'All' && p.brand.toLowerCase() !== selectedBrand.toLowerCase()) {
       return false;
     }
@@ -91,67 +112,76 @@ function SearchResultsContent() {
     if (sortBy === 'price-asc') return a.price - b.price;
     if (sortBy === 'price-desc') return b.price - a.price;
     if (sortBy === 'rating') return b.rating - a.rating;
-    return 0; // relevance
+    return 0;
   });
+
+  const paginatedProducts = sortedProducts.slice(0, visibleCount);
+  const hasMore = visibleCount < sortedProducts.length;
 
   const clearFilters = () => {
     setActiveCategory('All');
     setSelectedBrand('All');
+    setSelectedPriceRange('all');
     setSelectedRating(0);
   };
 
-  const hasActiveFilters = activeCategory !== 'All' || selectedBrand !== 'All' || selectedRating > 0;
+  const hasActiveFilters =
+    activeCategory !== 'All' ||
+    selectedBrand !== 'All' ||
+    selectedPriceRange !== 'all' ||
+    selectedRating > 0;
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#F8F3EA] text-[#4B382D]">
-      <Navbar />
+    <SiteLayout>
+      <section className="section-pad">
+        <div className="container-main">
+          <Breadcrumbs items={[{ label: 'Shop & Search' }, { label: queryParam }]} />
 
-      <main className="flex-grow py-8">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          
-          {/* Header Search Section */}
-          <div className="bg-[#FFFCF7] border border-[#E5D9CC] rounded-3xl p-6 sm:p-8 shadow-sm mb-8">
-            <form onSubmit={handleSearchSubmit} className="max-w-3xl mx-auto">
-              <span className="text-xs font-bold uppercase tracking-wider text-[#A98467] block mb-2 text-center sm:text-left">
-                SEARCH PRICE INTELLIGENCE
-              </span>
-              <div className="relative flex items-center p-2 rounded-2xl bg-[#F8F3EA] border border-[#E5D9CC] shadow-inner focus-within:border-[#E9A27F]">
-                <Search className="w-5 h-5 text-[#A98467] ml-3 flex-shrink-0" />
+          <PageMasthead
+            index="01"
+            eyebrow="LIVE STORE CATALOG"
+            title={`Results for "${queryParam}"`}
+            description="Side-by-side retail pricing verified across Indian electronics, audio, and fashion stores."
+          />
+
+          {/* Search & Department Filter Strip */}
+          <div className="mb-8 space-y-4">
+            <form onSubmit={handleSearchSubmit} className="max-w-2xl">
+              <div className="bh-search-box relative flex items-center p-1.5 gap-2">
+                <Search className="w-5 h-5 text-[var(--brand-plum)] ml-3 flex-shrink-0" strokeWidth={1.5} />
                 <input
                   type="text"
                   value={inputQuery}
                   onChange={(e) => setInputQuery(e.target.value)}
-                  placeholder="Search products, models, or brands..."
-                  className="w-full px-3 py-2.5 text-sm sm:text-base text-[#4B382D] placeholder-[#A98467]/70 bg-transparent focus:outline-none"
+                  placeholder="Search models, sneakers, headphones, or paste a store URL..."
+                  className="w-full min-h-[44px] px-2 text-sm sm:text-base text-[var(--text-primary)] placeholder-[var(--text-muted)] bg-transparent focus:outline-none"
                 />
                 {inputQuery && (
                   <button
                     type="button"
                     onClick={() => setInputQuery('')}
-                    className="p-1 text-[#A98467] hover:text-[#4B382D] mr-2"
+                    aria-label="Clear search"
+                    className="w-10 h-10 flex items-center justify-center rounded-full text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer shrink-0"
                   >
-                    <X className="w-4 h-4" />
+                    <X className="w-4 h-4" strokeWidth={1.5} />
                   </button>
                 )}
-                <button
-                  type="submit"
-                  className="btn-primary text-sm px-6 py-2.5 flex-shrink-0"
-                >
+                <button type="submit" className="btn-primary px-5 sm:px-6 flex-shrink-0">
                   Search
                 </button>
               </div>
             </form>
 
-            {/* Category Quick Chips */}
-            <div className="flex flex-wrap items-center justify-center gap-2 mt-6 pt-5 border-t border-[#EFE4D3]">
+            {/* Horizontal Scrollable Category Chips */}
+            <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
               {categories.map((cat) => (
                 <button
                   key={cat}
                   onClick={() => setActiveCategory(cat)}
-                  className={`px-4 py-1.5 rounded-full text-xs font-bold transition-all ${
+                  className={`min-h-[40px] px-4 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
                     activeCategory === cat
-                      ? 'bg-[#E9A27F] text-white shadow-sm'
-                      : 'bg-[#F8F3EA] text-[#4B382D] hover:bg-[#EFE4D3] border border-[#E5D9CC]'
+                      ? 'bg-[var(--color-primary)] text-[var(--text-on-primary)]'
+                      : 'bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] border border-[var(--border-subtle)]'
                   }`}
                 >
                   {cat}
@@ -163,65 +193,67 @@ function SearchResultsContent() {
           {/* Results Bar Header */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
             <div>
-              <h1 className="font-heading text-2xl font-extrabold text-[#4B382D]">
-                Search Results for &quot;{queryParam}&quot;
+              <h1 className="type-h2 text-[var(--text-primary)]">
+                Results for &quot;{queryParam}&quot;
               </h1>
-              <p className="text-xs text-[#7C6354] mt-0.5 font-medium">
-                Found {sortedProducts.length} verified products with price comparison data
+              <p className="text-sm text-[var(--text-muted)] mt-1 font-medium">
+                Showing {paginatedProducts.length} of {sortedProducts.length} live verified products
               </p>
             </div>
 
-            {/* Controls Bar (Mobile Filter Toggle + View Mode + Sorting) */}
-            <div className="flex items-center gap-3 self-end sm:self-auto">
+            <div className="flex flex-wrap items-center gap-2.5 self-start sm:self-auto">
               <button
                 onClick={() => setIsFilterOpen(!isFilterOpen)}
-                className="lg:hidden px-3.5 py-2 rounded-xl bg-[#FFFCF7] border border-[#E5D9CC] text-xs font-bold text-[#4B382D] flex items-center gap-2"
+                className="lg:hidden btn-secondary text-xs"
               >
-                <SlidersHorizontal className="w-4 h-4 text-[#E9A27F]" />
+                <SlidersHorizontal className="w-4 h-4 text-[var(--color-primary)]" strokeWidth={1.75} />
                 <span>Filters</span>
-                {hasActiveFilters && (
-                  <span className="w-2 h-2 rounded-full bg-[#E9A27F]" />
-                )}
+                {hasActiveFilters && <span className="w-2 h-2 rounded-full bg-[var(--color-accent)]" />}
               </button>
 
-              {/* Sort By Dropdown */}
               <div className="relative">
                 <select
                   value={sortBy}
-                  onChange={(e: any) => setSortBy(e.target.value)}
-                  className="appearance-none bg-[#FFFCF7] border border-[#E5D9CC] rounded-xl px-4 py-2 pr-9 text-xs font-bold text-[#4B382D] focus:outline-none focus:border-[#E9A27F] cursor-pointer"
+                  onChange={(e: React.ChangeEvent<HTMLSelectElement>) =>
+                    setSortBy(e.target.value as 'relevance' | 'price-asc' | 'price-desc' | 'rating')
+                  }
+                  className="input-field appearance-none pr-9 text-xs font-semibold cursor-pointer"
                 >
                   <option value="relevance">Sort: Relevance</option>
                   <option value="price-asc">Price: Low to High</option>
                   <option value="price-desc">Price: High to Low</option>
                   <option value="rating">Highest Rated</option>
                 </select>
-                <ChevronDown className="w-3.5 h-3.5 text-[#A98467] absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <ChevronDown
+                  className="w-4 h-4 text-[var(--text-muted)] absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                  strokeWidth={1.75}
+                />
               </div>
 
-              {/* View Switcher */}
-              <div className="flex items-center bg-[#FFFCF7] border border-[#E5D9CC] rounded-xl p-1">
-                <button
-                  onClick={() => setViewMode('list')}
-                  className={`p-1.5 rounded-lg transition-colors ${
-                    viewMode === 'list'
-                      ? 'bg-[#E9A27F] text-white'
-                      : 'text-[#A98467] hover:text-[#4B382D]'
-                  }`}
-                  title="List View"
-                >
-                  <List className="w-4 h-4" />
-                </button>
+              <div className="flex items-center bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl p-1 gap-1">
                 <button
                   onClick={() => setViewMode('grid')}
-                  className={`p-1.5 rounded-lg transition-colors ${
+                  className={`w-10 h-10 rounded-lg flex items-center justify-center transition-colors cursor-pointer ${
                     viewMode === 'grid'
-                      ? 'bg-[#E9A27F] text-white'
-                      : 'text-[#A98467] hover:text-[#4B382D]'
+                      ? 'bg-[var(--color-primary)] text-[var(--text-on-primary)]'
+                      : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                   }`}
                   title="Grid View"
+                  aria-label="Grid View"
                 >
-                  <Grid className="w-4 h-4" />
+                  <Grid className="w-4 h-4" strokeWidth={1.75} />
+                </button>
+                <button
+                  onClick={() => setViewMode('list')}
+                  className={`w-10 h-10 rounded-lg flex items-center justify-center transition-colors cursor-pointer ${
+                    viewMode === 'list'
+                      ? 'bg-[var(--color-primary)] text-[var(--text-on-primary)]'
+                      : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                  }`}
+                  title="List View"
+                  aria-label="List View"
+                >
+                  <List className="w-4 h-4" strokeWidth={1.75} />
                 </button>
               </div>
             </div>
@@ -229,163 +261,126 @@ function SearchResultsContent() {
 
           {/* Active Filter Tags */}
           {hasActiveFilters && (
-            <div className="flex flex-wrap items-center gap-2 mb-6 p-3 rounded-2xl bg-[#FFFCF7] border border-[#E5D9CC]">
-              <span className="text-xs font-bold text-[#A98467] mr-1">Active Filters:</span>
+            <div className="shopiq-card flex flex-wrap items-center gap-2 mb-6 p-3.5">
+              <span className="text-xs font-bold text-[var(--text-muted)] mr-1">Active Filters:</span>
               {activeCategory !== 'All' && (
-                <span className="px-3 py-1 rounded-full bg-[#F8F3EA] border border-[#E5D9CC] text-xs font-bold text-[#4B382D] flex items-center gap-1">
+                <span className="badge badge-accent">
                   Category: {activeCategory}
-                  <X
-                    className="w-3 h-3 cursor-pointer text-[#A98467] hover:text-[#4B382D]"
-                    onClick={() => setActiveCategory('All')}
-                  />
+                  <X className="w-3.5 h-3.5 cursor-pointer" onClick={() => setActiveCategory('All')} strokeWidth={1.75} />
+                </span>
+              )}
+              {selectedPriceRange !== 'all' && (
+                <span className="badge badge-accent">
+                  Price Filtered
+                  <X className="w-3.5 h-3.5 cursor-pointer" onClick={() => setSelectedPriceRange('all')} strokeWidth={1.75} />
                 </span>
               )}
               {selectedBrand !== 'All' && (
-                <span className="px-3 py-1 rounded-full bg-[#F8F3EA] border border-[#E5D9CC] text-xs font-bold text-[#4B382D] flex items-center gap-1">
+                <span className="badge badge-accent">
                   Brand: {selectedBrand}
-                  <X
-                    className="w-3 h-3 cursor-pointer text-[#A98467] hover:text-[#4B382D]"
-                    onClick={() => setSelectedBrand('All')}
-                  />
+                  <X className="w-3.5 h-3.5 cursor-pointer" onClick={() => setSelectedBrand('All')} strokeWidth={1.75} />
                 </span>
               )}
               {selectedRating > 0 && (
-                <span className="px-3 py-1 rounded-full bg-[#F8F3EA] border border-[#E5D9CC] text-xs font-bold text-[#4B382D] flex items-center gap-1">
-                  Rating: {selectedRating}★ & above
-                  <X
-                    className="w-3 h-3 cursor-pointer text-[#A98467] hover:text-[#4B382D]"
-                    onClick={() => setSelectedRating(0)}
-                  />
+                <span className="badge badge-accent">
+                  Rating: {selectedRating}★ &amp; above
+                  <X className="w-3.5 h-3.5 cursor-pointer" onClick={() => setSelectedRating(0)} strokeWidth={1.75} />
                 </span>
               )}
               <button
                 onClick={clearFilters}
-                className="text-xs font-bold text-[#E9A27F] hover:underline ml-auto"
+                className="text-xs font-semibold text-[var(--color-primary)] hover:underline ml-auto cursor-pointer min-h-[36px] px-2"
               >
                 Clear All
               </button>
             </div>
           )}
 
-          {/* Main Layout Grid (Filter Sidebar + Results) */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-            
-            {/* Desktop Filter Sidebar */}
-            <aside className="hidden lg:block lg:col-span-3 shopiq-card p-6 space-y-6 sticky top-24">
-              <div className="flex items-center justify-between pb-4 border-b border-[#EFE4D3]">
-                <h3 className="font-heading text-base font-bold text-[#4B382D] flex items-center gap-2">
-                  <Filter className="w-4 h-4 text-[#E9A27F]" />
-                  <span>Filter Products</span>
-                </h3>
-                {hasActiveFilters && (
-                  <button
-                    onClick={clearFilters}
-                    className="text-xs font-bold text-[#E9A27F] hover:underline"
-                  >
-                    Reset
-                  </button>
-                )}
-              </div>
+          {/* Main Left-Filter + Product Grid Layout */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
+            <ProductFilterSidebar
+              isOpenMobile={isFilterOpen}
+              categories={categories}
+              activeCategory={activeCategory}
+              onSelectCategory={setActiveCategory}
+              brands={brands}
+              selectedBrand={selectedBrand}
+              onSelectBrand={setSelectedBrand}
+              selectedPriceRange={selectedPriceRange}
+              onSelectPriceRange={setSelectedPriceRange}
+              selectedRating={selectedRating}
+              onSelectRating={setSelectedRating}
+              hasActiveFilters={hasActiveFilters}
+              onClearFilters={clearFilters}
+            />
 
-              {/* Brand Filter */}
-              <div className="space-y-3">
-                <label className="text-xs font-bold text-[#A98467] uppercase tracking-wider block">
-                  Brand
-                </label>
-                <div className="space-y-2">
-                  {brands.map((b) => (
-                    <label key={b} className="flex items-center gap-2 text-xs font-semibold text-[#4B382D] cursor-pointer">
-                      <input
-                        type="radio"
-                        name="brand"
-                        checked={selectedBrand === b}
-                        onChange={() => setSelectedBrand(b)}
-                        className="accent-[#E9A27F]"
-                      />
-                      <span>{b}</span>
-                    </label>
-                  ))}
-                </div>
-              </div>
-
-              {/* Rating Filter */}
-              <div className="space-y-3 pt-4 border-t border-[#EFE4D3]">
-                <label className="text-xs font-bold text-[#A98467] uppercase tracking-wider block">
-                  Minimum Rating
-                </label>
-                <div className="space-y-2">
-                  {[4, 3, 0].map((r) => (
-                    <label key={r} className="flex items-center gap-2 text-xs font-semibold text-[#4B382D] cursor-pointer">
-                      <input
-                        type="radio"
-                        name="rating"
-                        checked={selectedRating === r}
-                        onChange={() => setSelectedRating(r)}
-                        className="accent-[#E9A27F]"
-                      />
-                      <span>{r === 0 ? 'Any Rating' : `${r}★ & above`}</span>
-                    </label>
-                  ))}
-                </div>
-              </div>
-
-            </aside>
-
-            {/* Results Grid / List */}
-            <div className="lg:col-span-9">
+            <div className="lg:col-span-9 space-y-8">
               {loading ? (
-                <div className="py-20 text-center space-y-3">
-                  <RefreshCw className="w-8 h-8 text-[#E9A27F] animate-spin mx-auto" />
-                  <p className="text-sm font-bold text-[#4B382D]">Retrieving verified live pricing...</p>
-                </div>
+                <ProductSkeletonGrid count={8} />
               ) : sortedProducts.length === 0 ? (
-                /* Empty State */
                 <div className="shopiq-card p-12 text-center space-y-4">
-                  <div className="w-16 h-16 rounded-full bg-[#F8F3EA] text-[#E9A27F] flex items-center justify-center mx-auto border border-[#E5D9CC]">
-                    <PackageX className="w-8 h-8" />
+                  <div className="w-16 h-16 rounded-full bg-[var(--color-primary-soft)] text-[var(--color-primary)] flex items-center justify-center mx-auto border border-[var(--border-subtle)]">
+                    <PackageX className="w-8 h-8" strokeWidth={1.75} />
                   </div>
-                  <h3 className="font-heading text-xl font-bold text-[#4B382D]">
-                    No matching products found
-                  </h3>
-                  <p className="text-sm text-[#7C6354] max-w-md mx-auto">
-                    We couldn&apos;t find products matching &quot;{queryParam}&quot; with current active filters. Try resetting filters or searching with a different term.
+                  <h3 className="type-h3 text-[var(--text-primary)]">No matching products found</h3>
+                  <p className="prose-copy text-sm text-[var(--text-muted)] mx-auto">
+                    We couldn&apos;t find products matching &quot;{queryParam}&quot; with current active filters. Try resetting filters or searching with a broader term.
                   </p>
-                  <button onClick={clearFilters} className="btn-primary text-xs py-2.5 px-6 inline-block">
+                  <button onClick={clearFilters} className="btn-primary">
                     Clear Active Filters
                   </button>
                 </div>
               ) : (
-                <div
-                  className={
-                    viewMode === 'grid'
-                      ? 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6'
-                      : 'space-y-4'
-                  }
-                >
-                  {sortedProducts.map((p) => (
-                    <ProductCard key={p.id} product={p} viewMode={viewMode} />
-                  ))}
-                </div>
+                <>
+                  <div
+                    className={
+                      viewMode === 'grid'
+                        ? 'grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-5'
+                        : 'space-y-4'
+                    }
+                  >
+                    {paginatedProducts.map((p) => (
+                      <ProductCard key={p.id} product={p} viewMode={viewMode} />
+                    ))}
+                  </div>
+
+                  {hasMore && (
+                    <div className="text-center pt-4">
+                      <button
+                        type="button"
+                        onClick={() => setVisibleCount((prev) => prev + 12)}
+                        className="btn-secondary px-8"
+                      >
+                        Load More Products ({sortedProducts.length - paginatedProducts.length} remaining)
+                      </button>
+                    </div>
+                  )}
+                </>
               )}
             </div>
-
           </div>
-
         </div>
-      </main>
+      </section>
 
-      <Footer />
-    </div>
+      <TrendingNowStrip
+        query="headphones"
+        eyebrow="YOU MAY ALSO LIKE"
+        title="Trending Audio & Accessories"
+        actionHref="/category/audio"
+      />
+    </SiteLayout>
   );
 }
 
 export default function SearchResultsPage() {
   return (
-    <Suspense fallback={
-      <div className="min-h-screen bg-[#F8F3EA] flex items-center justify-center">
-        <RefreshCw className="w-8 h-8 text-[#E9A27F] animate-spin" />
-      </div>
-    }>
+    <Suspense
+      fallback={
+        <div className="min-h-screen flex items-center justify-center">
+          <RefreshCw className="w-8 h-8 text-[var(--color-primary)] animate-spin" strokeWidth={1.75} />
+        </div>
+      }
+    >
       <SearchResultsContent />
     </Suspense>
   );

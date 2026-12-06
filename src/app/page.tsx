@@ -1,43 +1,42 @@
 import React from 'react';
 import { IntroAnimation } from '@/components/intro-animation';
-import { Navbar } from '@/components/layout/Navbar';
+import { SiteLayout } from '@/components/layout/SiteLayout';
 import { Hero } from '@/components/home/Hero';
-import { CompareHub } from '@/components/home/CompareHub';
-import { SmartDealScanner } from '@/components/home/SmartDealScanner';
 import { CategoryStrip } from '@/components/home/CategoryStrip';
-import { PopularSearches } from '@/components/home/PopularSearches';
 import { TrendingProducts } from '@/components/home/TrendingProducts';
-import { PriceIntelligence } from '@/components/home/PriceIntelligence';
-import { HowItWorks } from '@/components/home/HowItWorks';
+import { NewArrivalsSection } from '@/components/home/NewArrivalsSection';
+import { BestSellersSection } from '@/components/home/BestSellersSection';
+import { SmartDealScanner } from '@/components/home/SmartDealScanner';
 import { TrustSection } from '@/components/home/TrustSection';
-import { CTASection } from '@/components/home/CTASection';
-import { Footer } from '@/components/layout/Footer';
+import { ReviewsSection } from '@/components/home/ReviewsSection';
 import { fetchHomeHighlights } from '@/lib/api/ecommerce-client';
 
-export const dynamic = 'force-dynamic';
+export const revalidate = 300;
 
 export default async function HomePage() {
-  const { trending, priceDrops, featuredComparison } = await fetchHomeHighlights();
+  const { featured, newArrivals, bestSellers, priceDrops, featuredComparison } =
+    await fetchHomeHighlights();
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#F8F3EA] text-[#4B382D]">
+    <SiteLayout>
       <IntroAnimation />
-      <Navbar />
-
-      <main className="flex-grow">
-        <Hero featuredProduct={featuredComparison} />
-        <CompareHub />
-        <SmartDealScanner deals={priceDrops} />
-        <PopularSearches />
-        <CategoryStrip />
-        <TrendingProducts products={trending} />
-        <PriceIntelligence />
-        <HowItWorks />
-        <TrustSection />
-        <CTASection />
-      </main>
-
-      <Footer />
-    </div>
+      {/* 1. Hero Banner Carousel + Search */}
+      <Hero featuredProduct={featuredComparison} />
+      {/* 2. Shop by Category */}
+      <CategoryStrip />
+      {/* 3. Featured Products (8–12 grid) */}
+      <TrendingProducts products={featured} />
+      {/* 4. New Arrivals (horizontal scrollable row, 6–10 items) */}
+      <NewArrivalsSection products={newArrivals} />
+      {/* 5. Best Sellers (grid with Best Seller badges) */}
+      <BestSellersSection products={bestSellers} />
+      {/* 6. Deals / Offers (discount badges, MRP strike-through, countdown) */}
+      <SmartDealScanner deals={priceDrops} />
+      {/* 7. Trust Strip (Free Delivery, Secure Payment, Easy Returns, Support) */}
+      <TrustSection />
+      {/* 8. Customer Reviews / Testimonials */}
+      <ReviewsSection />
+      {/* 9. Newsletter Signup + Full Footer rendered by SiteLayout */}
+    </SiteLayout>
   );
 }

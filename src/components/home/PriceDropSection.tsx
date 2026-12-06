@@ -13,28 +13,23 @@ export function PriceDropSection({ deals = [] }: PriceDropSectionProps) {
   const displayDeals = deals.slice(0, 4);
 
   return (
-    <section className="py-16 bg-[#F8F3EA]">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <section className="section-pad">
+      <div className="container-main">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between mb-10 gap-4">
           <div>
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#E9A27F]/15 border border-[#E9A27F]/30 text-[#4B382D] text-xs font-bold uppercase tracking-wider mb-2">
-              <TrendingDown className="w-3.5 h-3.5 text-[#E9A27F]" />
-              <span>REAL-TIME DEALS</span>
-            </div>
-            <h2 className="font-heading text-3xl font-extrabold text-[#4B382D]">
-              Prices Just Dropped
-            </h2>
-            <p className="text-sm text-[#7C6354] mt-1">
-              Live discounted products fetched directly from Croma, Reliance Digital, boAt, Noise &amp; Headphone Zone.
+            <span className="badge badge-accent mb-2">
+              <TrendingDown className="w-3.5 h-3.5" strokeWidth={1.75} />
+              <span>Real-Time Deals</span>
+            </span>
+            <h2 className="type-h2 text-[var(--text-primary)]">Prices Just Dropped</h2>
+            <p className="text-sm text-[var(--text-secondary)] mt-1 prose-copy">
+              Live discounted products fetched directly across 17 Indian e-commerce stores.
             </p>
           </div>
 
-          <Link
-            href="/price-drops"
-            className="btn-secondary text-xs px-5 py-2.5 inline-flex items-center gap-2 self-start sm:self-auto"
-          >
+          <Link href="/price-drops" className="btn-secondary self-start sm:self-auto">
             <span>Explore All Deals</span>
-            <ArrowRight className="w-3.5 h-3.5" />
+            <ArrowRight className="w-4 h-4" strokeWidth={1.75} />
           </Link>
         </div>
 
@@ -44,60 +39,53 @@ export function PriceDropSection({ deals = [] }: PriceDropSectionProps) {
             return (
               <div
                 key={product.id}
-                className="shopiq-card group overflow-hidden flex flex-col justify-between"
+                className="shopiq-card shopiq-card-hover group overflow-hidden flex flex-col justify-between p-4"
               >
                 <div>
-                  <div className="relative h-48 w-full bg-[#F8F3EA] p-4 flex items-center justify-center overflow-hidden">
+                  <div className="relative aspect-square w-full bg-[var(--bg-image-frame)] border border-[var(--border-subtle)] rounded-xl p-4 flex items-center justify-center overflow-hidden mb-4">
                     <img
                       src={product.image}
                       alt={product.title}
-                      className="h-full w-full object-contain group-hover:scale-105 transition-transform duration-300"
+                      className="h-full w-full object-contain group-hover:scale-105 transition-transform duration-200"
                     />
                     {savedAmount > 0 && (
-                      <div className="absolute top-3 left-3 bg-[#E9A27F] text-white text-[11px] font-bold px-2.5 py-1 rounded-full shadow-sm flex items-center gap-1">
-                        <span>↓ ₹{savedAmount.toLocaleString('en-IN')} OFF</span>
-                      </div>
+                      <span className="badge-success absolute top-2.5 left-2.5">
+                        ↓ ₹{savedAmount.toLocaleString('en-IN')}
+                      </span>
                     )}
-                    <div className="absolute top-3 right-3 bg-white/90 backdrop-blur-sm text-[#4B382D] text-[10px] font-bold px-2 py-0.5 rounded-md border border-[#E5D9CC]">
+                    <span className="badge bg-[var(--bg-surface)] text-[var(--text-primary)] border border-[var(--border-subtle)] absolute top-2.5 right-2.5 text-[11px]">
                       {product.retailer}
-                    </div>
+                    </span>
                   </div>
 
-                  <div className="p-5">
-                    <div className="flex items-center justify-between text-[11px] text-[#A98467] font-semibold mb-1.5">
-                      <span>{product.category || 'Electronics'}</span>
-                      <span className="flex items-center gap-1 text-[#137333]">
-                        <Clock className="w-3 h-3" />
-                        Live Price
-                      </span>
-                    </div>
+                  <div className="flex items-center justify-between text-xs text-[var(--text-muted)] font-medium mb-1">
+                    <span>{product.category || 'Electronics'}</span>
+                    <span className="inline-flex items-center gap-1 text-[var(--color-success)] font-semibold">
+                      <Clock className="w-3 h-3" strokeWidth={1.75} />
+                      Live Price
+                    </span>
+                  </div>
 
-                    <h3 className="font-heading text-sm font-bold text-[#4B382D] line-clamp-2 leading-snug group-hover:text-[#E9A27F] transition-colors mb-3">
-                      {product.title}
-                    </h3>
+                  <h3 className="font-heading text-sm font-bold text-[var(--text-primary)] line-clamp-2 leading-snug group-hover:text-[var(--color-primary)] transition-colors mb-3">
+                    {product.title}
+                  </h3>
 
-                    <div className="flex items-baseline gap-2">
-                      <span className="text-xl font-extrabold text-[#4B382D] tabular-nums">
-                        ₹{product.price.toLocaleString('en-IN')}
+                  <div className="flex items-baseline gap-2 mb-4">
+                    <span className="text-xl font-bold text-[var(--text-primary)] tabular-nums">
+                      ₹{product.price.toLocaleString('en-IN')}
+                    </span>
+                    {product.originalPrice > product.price && (
+                      <span className="text-xs text-[var(--text-muted)] line-through tabular-nums">
+                        ₹{product.originalPrice.toLocaleString('en-IN')}
                       </span>
-                      {product.originalPrice > product.price && (
-                        <span className="text-xs text-[#A98467] line-through tabular-nums">
-                          ₹{product.originalPrice.toLocaleString('en-IN')}
-                        </span>
-                      )}
-                    </div>
+                    )}
                   </div>
                 </div>
 
-                <div className="p-5 pt-0">
-                  <Link
-                    href={`/product/${encodeURIComponent(product.id)}`}
-                    className="w-full btn-secondary text-xs py-2.5 text-center flex items-center justify-center gap-1.5 group-hover:bg-[#E9A27F] group-hover:text-white group-hover:border-[#E9A27F] transition-all"
-                  >
-                    <Tag className="w-3.5 h-3.5" />
-                    <span>View Deal</span>
-                  </Link>
-                </div>
+                <Link href={`/product/${encodeURIComponent(product.id)}`} className="btn-secondary w-full text-xs">
+                  <Tag className="w-3.5 h-3.5 text-[var(--color-primary)]" strokeWidth={1.75} />
+                  <span>View Deal</span>
+                </Link>
               </div>
             );
           })}

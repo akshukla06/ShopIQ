@@ -12,10 +12,16 @@ export function resolveRetailerId(retailerNameOrId: string): RetailerId {
   if (lower.includes('flipkart')) return 'flipkart';
   if (lower.includes('croma')) return 'croma';
   if (lower.includes('reliance')) return 'reliance';
+  if (lower.includes('poorvika')) return 'poorvika';
   if (lower.includes('headphone')) return 'headphonezone';
   if (lower.includes('boat')) return 'boat';
   if (lower.includes('noise')) return 'noise';
+  if (lower.includes('portronics')) return 'portronics';
+  if (lower.includes('boult')) return 'boultaudio';
+  if (lower.includes('fire-boltt') || lower.includes('fireboltt')) return 'fireboltt';
   if (lower.includes('snitch')) return 'snitch';
+  if (lower.includes('campus')) return 'campusshoes';
+  if (lower.includes('neeman')) return 'neemans';
   if (lower.includes('myntra')) return 'myntra';
   if (lower.includes('ajio')) return 'ajio';
   if (lower.includes('tatacliq')) return 'tatacliq';

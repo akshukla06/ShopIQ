@@ -1,12 +1,13 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Navbar } from '@/components/navbar';
-import { Footer } from '@/components/footer';
-import { Scale, ArrowRight, Trash2, Bell, ExternalLink, RefreshCw } from 'lucide-react';
-import { useToast } from '@/context/toast-context';
 import Link from 'next/link';
-
+import { SiteLayout } from '@/components/layout/SiteLayout';
+import { Breadcrumbs } from '@/components/shop/Breadcrumbs';
+import { PageMasthead } from '@/components/shop/PageMasthead';
+import { TrendingNowStrip } from '@/components/shop/TrendingNowStrip';
+import { Scale, ArrowRight, Trash2 } from 'lucide-react';
+import { useToast } from '@/context/toast-context';
 
 export default function MyComparisonsPage() {
   const { showToast } = useToast();
@@ -41,86 +42,86 @@ export default function MyComparisonsPage() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-zinc-950 text-zinc-100 font-sans selection:bg-indigo-600 selection:text-white">
-      <Navbar />
+    <SiteLayout>
+      <section className="section-pad">
+        <div className="container-main space-y-8">
+          <Breadcrumbs items={[{ label: 'Saved Comparisons' }]} />
 
-      <main className="flex-1 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8 w-full">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-zinc-800 pb-6">
-          <div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-white font-heading flex items-center gap-2.5">
-              <Scale className="w-6 h-6 text-indigo-400" />
-              <span>My Saved Product Comparisons</span>
-            </h1>
-            <p className="text-xs text-zinc-400 mt-1">
-              Review side-by-side matrices and live store price updates for saved product sets
-            </p>
-          </div>
+          <PageMasthead
+            index="10"
+            eyebrow="COMPARISON SETS"
+            title="Saved Product Matrices"
+            description="Jump back into side-by-side specification tables and live retailer offers."
+            rightSlot={
+              <Link href="/compare" className="btn-primary text-xs">
+                <span>+ New Comparison</span>
+              </Link>
+            }
+          />
 
-          <Link
-            href="/compare"
-            className="px-4 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs rounded-xl flex items-center gap-2 transition-colors shrink-0"
-          >
-            <span>+ Create New Comparison</span>
-          </Link>
+          {comparisons.length === 0 ? (
+            <div className="shopiq-card text-center py-16 p-8 space-y-4">
+              <Scale className="w-10 h-10 text-[var(--text-muted)] mx-auto" strokeWidth={1.75} />
+              <h3 className="type-h3 text-[var(--text-primary)]">No Saved Comparisons Yet</h3>
+              <p className="prose-copy text-sm text-[var(--text-muted)] mx-auto">
+                Select 2 to 4 products and click &quot;Save Comparison&quot; to track side-by-side price movements!
+              </p>
+              <Link href="/compare" className="btn-primary inline-flex">
+                Go to Compare Matrix
+              </Link>
+            </div>
+          ) : (
+            <div className="space-y-4">
+              {comparisons.map((comp) => (
+                <div
+                  key={comp.id}
+                  className="shopiq-card shopiq-card-hover p-5 flex flex-col md:flex-row md:items-center justify-between gap-6"
+                >
+                  <div className="space-y-1.5 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="badge badge-accent">{comp.productsCount} Products Matrix</span>
+                      <span className="text-xs text-[var(--text-muted)]">Last checked {comp.lastChecked}</span>
+                    </div>
+                    <h3 className="font-bold text-base text-[var(--text-primary)]">{comp.title}</h3>
+                    <div className="text-xs text-[var(--text-secondary)] flex flex-wrap items-center gap-3 pt-0.5">
+                      <span>
+                        Best Price: <strong className="text-[var(--color-success)]">{comp.bestPrice}</strong>
+                      </span>
+                      <span aria-hidden="true">•</span>
+                      <span>
+                        Status: <strong className="text-[var(--color-primary)]">{comp.priceChange}</strong>
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-3 shrink-0">
+                    <Link href={`/compare?id=${comp.productIds[0]}`} className="btn-primary text-xs">
+                      <span>View Matrix</span>
+                      <ArrowRight className="w-3.5 h-3.5" strokeWidth={1.75} />
+                    </Link>
+
+                    <button
+                      onClick={() => handleRemove(comp.id)}
+                      className="w-11 h-11 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-muted)] hover:text-[var(--color-error)] hover:border-[var(--color-error)]/40 flex items-center justify-center transition-colors cursor-pointer"
+                      title="Remove Comparison"
+                      aria-label="Remove Comparison"
+                    >
+                      <Trash2 className="w-4 h-4" strokeWidth={1.75} />
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
+      </section>
 
-        {comparisons.length === 0 ? (
-          <div className="text-center py-16 bg-zinc-900 rounded-3xl border border-zinc-800 p-8 space-y-4">
-            <Scale className="w-10 h-10 text-zinc-500 mx-auto" />
-            <h3 className="text-lg font-bold text-white font-heading">No Saved Comparisons Yet</h3>
-            <p className="text-xs text-zinc-400 max-w-sm mx-auto">
-              Select 2 to 4 products and click "Save Comparison" to track side-by-side price movements!
-            </p>
-            <Link href="/compare" className="inline-block px-5 py-2.5 bg-indigo-600 text-white font-bold text-xs rounded-xl">
-              Go to Compare Matrix
-            </Link>
-          </div>
-        ) : (
-          <div className="space-y-4">
-            {comparisons.map((comp) => (
-              <div
-                key={comp.id}
-                className="bg-zinc-900 border border-zinc-800 rounded-3xl p-5 shadow-xl flex flex-col md:flex-row md:items-center justify-between gap-6 hover:border-zinc-700 transition-all"
-              >
-                <div className="space-y-1 flex-1">
-                  <div className="flex items-center gap-2">
-                    <span className="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-indigo-500/20 text-indigo-400 border border-indigo-500/30">
-                      {comp.productsCount} Products Matrix
-                    </span>
-                    <span className="text-xs text-zinc-400">Last checked {comp.lastChecked}</span>
-                  </div>
-                  <h3 className="font-bold text-base text-white">{comp.title}</h3>
-                  <div className="text-xs text-zinc-400 flex items-center gap-3 pt-1">
-                    <span>Best Price: <strong className="text-emerald-400">{comp.bestPrice}</strong></span>
-                    <span>•</span>
-                    <span>Status: <strong className="text-indigo-400">{comp.priceChange}</strong></span>
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-3 shrink-0">
-                  <Link
-                    href={`/compare?id=${comp.productIds[0]}`}
-                    className="px-4 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs rounded-xl flex items-center gap-1.5 transition-colors"
-                  >
-                    <span>View Matrix</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
-                  </Link>
-
-                  <button
-                    onClick={() => handleRemove(comp.id)}
-                    className="p-2 text-zinc-400 hover:text-red-400 rounded-xl hover:bg-zinc-800 transition-colors"
-                    title="Remove Comparison"
-                  >
-                    <Trash2 className="w-4.5 h-4.5" />
-                  </button>
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-      </main>
-
-      <Footer />
-    </div>
+      <TrendingNowStrip
+        query="laptop"
+        eyebrow="RECOMMENDED PRODUCTS"
+        title="You May Also Like"
+        actionHref="/search?q=laptop"
+      />
+    </SiteLayout>
   );
 }

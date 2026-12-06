@@ -6,70 +6,68 @@ import { Search, Layers, CheckCircle2 } from 'lucide-react';
 const STEPS = [
   {
     step: '01',
-    title: 'Search',
-    description: 'Find the exact product, model, or category you are looking for in seconds.',
-    icon: <Search className="w-6 h-6 text-[#E9A27F]" />
+    title: 'Search or Paste URL',
+    description: 'Type any product name or paste a direct URL from supported Indian e-commerce stores.',
+    icon: <Search className="w-5 h-5" strokeWidth={1.75} />,
+    tint: 'bg-[var(--color-primary-soft)] text-[var(--color-primary)]',
   },
   {
     step: '02',
-    title: 'Compare',
-    description: 'See live, side-by-side prices, bank card offers, and delivery terms from supported stores.',
-    icon: <Layers className="w-6 h-6 text-[#E9A27F]" />
+    title: 'Compare Live Stores',
+    description: 'See real-time prices, MRP discounts, specs, and availability side by side across stores.',
+    icon: <Layers className="w-5 h-5" strokeWidth={1.75} />,
+    tint: 'bg-[var(--color-accent-soft)] text-[var(--color-accent)]',
   },
   {
     step: '03',
-    title: 'Decide',
-    description: 'Use 90-day price history graphs and intelligent deal verdicts to buy with absolute confidence.',
-    icon: <CheckCircle2 className="w-6 h-6 text-[#E9A27F]" />
-  }
+    title: 'Checkout Directly',
+    description: 'Click through to the lowest-priced official retailer page with zero middleman markup.',
+    icon: <CheckCircle2 className="w-5 h-5" strokeWidth={1.75} />,
+    tint: 'bg-[var(--color-success-soft)] text-[var(--color-success)]',
+  },
 ];
 
 export function HowItWorks() {
   return (
-    <section className="py-20 bg-[#F8F3EA] border-t border-[#E5D9CC]">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        
-        {/* Section Header */}
-        <div className="text-center max-w-2xl mx-auto mb-14">
-          <span className="text-xs font-bold uppercase tracking-wider text-[#A98467]">
-            SIMPLE 3-STEP PROCESS
+    <section className="section-pad border-t border-[var(--border-subtle)]">
+      <div className="container-main">
+        <div className="text-center max-w-2xl mx-auto mb-12">
+          <span className="text-xs font-bold uppercase tracking-wider text-[var(--color-primary)]">
+            SIMPLE 3-STEP WORKFLOW
           </span>
-          <h2 className="font-heading text-3xl sm:text-4xl font-extrabold text-[#4B382D] mt-1">
+          <h2 className="type-h2 text-[var(--text-primary)] mt-1">
             How ShopIQ Works
           </h2>
-          <p className="text-sm text-[#7C6354] mt-2">
-            No endless tab switching or hidden price inflations. Compare prices intelligently in seconds.
+          <p className="prose-copy text-base text-[var(--text-secondary)] mx-auto mt-3">
+            No endless tab switching or fake price tags. Compare real store listings in seconds.
           </p>
         </div>
 
-        {/* Steps Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 lg:gap-8">
           {STEPS.map((s) => (
             <div
               key={s.step}
-              className="shopiq-card p-8 flex flex-col items-start relative group hover:-translate-y-1 transition-all duration-200"
+              className="shopiq-card shopiq-card-hover p-8 flex flex-col items-start relative group"
             >
-              {/* Number Badge */}
-              <div className="text-4xl font-extrabold font-heading text-[#EFE4D3] group-hover:text-[#F3C1A6] transition-colors mb-4">
+              <div className="text-3xl font-extrabold font-heading text-[var(--color-primary)] opacity-35 group-hover:opacity-80 transition-opacity mb-4 tabular-nums">
                 {s.step}
               </div>
 
-              {/* Icon Container */}
-              <div className="w-12 h-12 rounded-2xl bg-[#F8F3EA] flex items-center justify-center mb-5 border border-[#E5D9CC]">
+              <div
+                className={`w-12 h-12 rounded-xl border border-[var(--border-subtle)] flex items-center justify-center mb-5 ${s.tint}`}
+              >
                 {s.icon}
               </div>
 
-              {/* Step Title & Description */}
-              <h3 className="font-heading text-xl font-bold text-[#4B382D] mb-2">
+              <h3 className="type-h3 text-[var(--text-primary)] mb-2">
                 {s.title}
               </h3>
-              <p className="text-sm text-[#7C6354] leading-relaxed">
+              <p className="text-sm text-[var(--text-secondary)] leading-relaxed">
                 {s.description}
               </p>
             </div>
           ))}
         </div>
-
       </div>
     </section>
   );
